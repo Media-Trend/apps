@@ -195,8 +195,8 @@ const storeMetrics = {
       let timer;
       const fail=()=>{clearTimeout(timer);script.remove();loadingWidget=null;reject(Error('unavailable'));};
       script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-      script.async=true;
-      script.onload=()=>{if(!window.turnstile?.ready) return fail();window.turnstile.ready(()=>{clearTimeout(timer);resolve(window.turnstile);});};
+      script.async=false;
+      script.onload=()=>{if(!window.turnstile?.render) return fail();clearTimeout(timer);resolve(window.turnstile);};
       script.onerror=fail;
       timer=setTimeout(fail,12000);
       document.head.append(script);

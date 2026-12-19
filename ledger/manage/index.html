@@ -257,6 +257,7 @@ let syncing = false;
 const el = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const money = (n) => { n = Math.round(Number(n) || 0); return (n < 0 ? '-' + Math.abs(n).toLocaleString('en-US') : n.toLocaleString('en-US')); };
+const hrs = (n) => { n = Number(n) || 0; if (n === 1) return 'ساعة'; if (n === 2) return 'ساعتين'; if (n >= 3 && n <= 10) return n + ' ساعات'; return n + ' ساعة'; };
 const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const fmtDay = (s) => { const [y,m,d] = s.split('-').map(Number); const dt = new Date(y, m-1, d); return `${AR_D[dt.getDay()]} ${d} ${AR_M[m-1]} ${y}`; };
 const shortDay = (s) => { const p = s.split('-'); return `${p[2]}/${p[1]}`; };
@@ -496,6 +497,7 @@ function detailScreen(id) {
         <div><div class="k">السلف</div><div class="v">${money(a.loans)}</div></div>
         <div><div class="k">من جيبه</div><div class="v">${money(a.own)}</div></div>
         <div><div class="k">المستحق</div><div class="v">${money(a.owed)}</div></div></div>
+      <div class="wmeta" style="margin-top:8px">الإضافي: <b>${money(a.extras)} ج</b> (${hrs(a.otHours)}) · داخل المستحق</div>
       <div class="hint" style="margin-top:6px">مصاريف الشغل على المقاول: ${money(a.work)} ج — بره حسابه.</div>
     </div>
     <div class="row2"><div class="btn ghost" data-act="link" data-id="${id}">لينك الصنايعي</div><div class="btn ghost" data-act="rate" data-id="${id}">تغيير اليومية</div></div>

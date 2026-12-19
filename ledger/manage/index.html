@@ -12,14 +12,15 @@
   --cream:#f6f1e5; --card:#ffffff; --ink:#12213a; --muted:#7d8695;
   --line:#e8e1d1; --green:#1f7a5a; --red:#b3402f;
 }
-html,body{height:100%}
+html{height:100%}
+body{min-height:100%}
 body{
   background:var(--cream); color:var(--ink);
   font-family:"Noto Sans Arabic","Noto Kufi Arabic","Segoe UI",system-ui,sans-serif;
   font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
   overscroll-behavior-y:contain;
 }
-#app{min-height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--cream)}
+#app{min-height:100vh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--cream)}
 .hidden{display:none!important}
 
 /* header */
@@ -181,7 +182,8 @@ td.n,td.num{direction:ltr}
 .cd.has::after{content:'';position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:#e6b455}
 .setmark{text-align:center;font-size:11.5px;color:#8b93a1;font-weight:700;padding:6px 0;letter-spacing:.2px}
 
-body.admin{background:#f1f5f9;padding-bottom:92px}
+body.admin{background:#f1f5f9}
+body.admin #app{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 body.admin{padding-top:10px}
 body.admin .body{padding:14px 12px 0;gap:10px}
 body.admin .card{padding:13px 14px}
@@ -451,7 +453,10 @@ function dayGrid(w, entries) {
   const map = {}, absent = {};
   days.forEach(e => { if (Number(e.hour) > 0) { map[e.day] = 'on'; delete absent[e.day]; } else if (!map[e.day]) absent[e.day] = 1; });
   const first = w.started || (entries.length ? entries.map(e => e.day).sort()[0] : today);
-  const weeks = weeksBetween(first < today ? first : today, today).slice(-8);
+  let start = first < today ? first : today;
+  const spanDays = Math.round((new Date(today + 'T00:00:00') - new Date(start + 'T00:00:00')) / 864e5);
+  if (!(spanDays >= 0) || spanDays > 366) start = iso(new Date(new Date(today + 'T00:00:00').getTime() - 364 * 864e5));
+  const weeks = weeksBetween(start, today);
   const names = ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
   return weeks.map(wk => {
     let cells = '';

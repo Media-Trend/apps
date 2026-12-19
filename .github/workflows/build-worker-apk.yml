@@ -1,0 +1,36 @@
+name: build-worker-apk
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-worker-apk.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Rename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk daftar-worker.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daftar-worker-apk
+          path: daftar-worker.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: worker-apk-${{ github.run_number }}
+          name: دفتر شغل — تطبيق الصنايعي (build ${{ github.run_number }})
+          body: APK for the worker app (bundled, works offline).
+          files: daftar-worker.apk

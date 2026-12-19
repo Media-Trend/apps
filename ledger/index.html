@@ -12,14 +12,15 @@
   --cream:#f6f1e5; --card:#ffffff; --ink:#12213a; --muted:#7d8695;
   --line:#e8e1d1; --green:#1f7a5a; --red:#b3402f;
 }
-html,body{height:100%}
+html{height:100%}
+body{min-height:100%}
 body{
   background:var(--cream); color:var(--ink);
   font-family:"Noto Sans Arabic","Noto Kufi Arabic","Segoe UI",system-ui,sans-serif;
   font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
   overscroll-behavior-y:contain;
 }
-#app{min-height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--cream)}
+#app{min-height:100vh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--cream)}
 .hidden{display:none!important}
 
 /* header */
@@ -82,7 +83,7 @@ body{
 .btn.danger{background:#fff;color:var(--red);border-color:#e7cfc9}
 .btn:active{opacity:.9}
 
-/* list */
+/* admin list */
 .search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
 .search input{border:0;outline:0;flex:1;font:inherit;background:transparent;color:var(--ink)}
 .search input::placeholder{color:#a9b0bb}
@@ -180,9 +181,77 @@ td.n,td.num{direction:ltr}
 .cd.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
 .cd.has::after{content:'';position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:#e6b455}
 .setmark{text-align:center;font-size:11.5px;color:#8b93a1;font-weight:700;padding:6px 0;letter-spacing:.2px}
+
+body.admin{background:#f1f5f9}
+body.admin #app{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+body.admin{padding-top:10px}
+body.admin .body{padding:14px 12px 0;gap:10px}
+body.admin .card{padding:13px 14px}
+body.admin .body > .btn{flex:none}
+.btn.gold{background:linear-gradient(180deg,#f7d999,#e6b455);color:#3b2a08;border-color:#dcae57}
+.btn.teal{background:#0d9488;color:#fff;border-color:#0d9488}
+.summary{background:#0f172a;color:#fff;border-radius:16px;padding:14px;text-align:center}
+.summary b{display:block;font-size:26px;color:#facc15;margin-top:4px}
+.sumdet{font-size:12px;color:#cbd5e1;margin-top:6px}
+.wcard{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px;cursor:pointer}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wtop b{font-size:16.5px}
+.wage{background:#fef3c7;color:#7a5a17;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.wmeta{font-size:12px;color:#64748b;margin-top:4px}
+.wstats{font-size:13px;color:#475569;margin-top:5px;line-height:1.7}
+.wstats b{color:#0f172a}
+.whint{font-size:12px;color:#2563eb;margin-top:5px}
+.tabsbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:30}
+.tabsbar div{flex:1;text-align:center;font-size:11.5px;color:#64748b;padding:7px 2px;border-radius:12px;font-weight:700;cursor:pointer}
+.tabsbar div.on{background:#0f172a;color:#fff}
+.tabsbar span{display:flex;align-items:center;justify-content:center;height:22px;margin-bottom:2px}
+.tabsbar svg{width:21px;height:21px}
+.h3{font-size:14px;margin:0 0 8px;font-weight:800;line-height:2;padding-top:2px}
+.gridwrap{max-height:340px;overflow-y:auto;padding-left:2px}
+.wk{font-size:11px;color:#64748b;font-weight:700;margin:10px 0 5px}
+.daygrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.daysgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dcell2{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px 1px 7px;text-align:center;cursor:pointer;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.dcell2 .dn{font-size:10.5px;color:#64748b;font-weight:700}
+.dcell2 .dd{font-size:13px;font-weight:800}
+.dcell2 b{font-size:12px;line-height:1}
+.dcell2.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.dcell2.on .dn{color:#dcfce7}
+.dcell2.off{background:#fee2e2;border-color:#fecaca;color:#991b1b}
+.dcell2.off .dn{color:#b91c1c}
+.dcell2.empty{background:#f8fafc;color:#94a3b8}
+.dcell2.future{opacity:.35;cursor:default}
+.dcell{border:1px solid #e2e8f0;border-radius:10px;padding:6px 1px;text-align:center;font-size:11px;line-height:1.5;cursor:pointer;background:#fff}
+.dcell.on{background:#16a34a;color:#fff;border-color:#16a34a}
+.dcell.off{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+.dcell.empty{background:#f8fafc;color:#94a3b8}
+.dcell.future{opacity:.35;cursor:default}
+.rowline{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}
+.xbtn{background:#ef4444;color:#fff;border:0;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:800;cursor:pointer}
+.calcdisp{background:#0f172a;color:#fff;border-radius:12px;padding:14px;font-size:26px;font-weight:900;text-align:left;direction:ltr;min-height:56px}
+.calcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.calcgrid div{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px 0;text-align:center;font-size:19px;font-weight:800;cursor:pointer}
+.calcgrid .red{background:#ef4444;color:#fff;border-color:#ef4444}
+.noteitem{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;margin:8px 0}
+.noteitem .nd{font-size:11.5px;color:#92400e;font-weight:700}
+.noteitem .nt{font-size:14px;margin-top:4px;line-height:1.7;white-space:pre-wrap}
+.wnote{width:100%;min-height:80px;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font-size:14px;font-family:inherit;background:#fffbeb;outline:none}
+
+/* worker app additions */
+.hd .due{font-size:26px;font-weight:800;color:#facc15;line-height:1.2;margin-top:2px}
+.hd .duelbl{font-size:11.5px;color:#cbd5e1;margin-top:2px}
+.wkhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.wklbl{font-size:11.5px;color:#64748b;font-weight:700}
+.dcell2.sel{outline:2px solid #0f172a;outline-offset:1px}
+.it .rev{font-size:11.5px;color:var(--red);border:1px solid #eccfc9;border-radius:9px;padding:5px 9px;cursor:pointer;background:#fff}
+.actions{background:#f1f5f9}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+body.admin .card .tot{border:0;padding:0}
+.tile.tap:active{transform:scale(.985)}
+.date-card .d{font-size:16.5px;font-weight:800}
 </style>
 </head>
-<body>
+<body class="admin">
 <div id="app"></div>
 <div id="sheetWrap" class="hidden"><div class="sheet"><div class="sheet-hd"><h2 id="sheetTitle"></h2><div class="x" data-act="close">✕</div></div><div class="sheet-bd" id="sheetBody"></div></div></div>
 <div class="toast" id="toast"></div>
@@ -195,7 +264,7 @@ const AR_M = ['يناير','فبراير','مارس','أبريل','مايو','ي
 const DEF_CATS = ['فطار','غداء','سكر','شاي','مواصلات'];
 
 let S = load();
-let V = { tab: 'hist', pid: null, q: '' };
+let V = { tab: 'day', day: null, wk: 0, cal: null };
 let syncing = false;
 
 const el = (id) => document.getElementById(id);
@@ -210,7 +279,7 @@ function load() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
   s.entries = s.entries || []; s.cats = s.cats || DEF_CATS.slice();
-  s.start = s.start || null; s.device = s.device || null;
+  s.start = s.start || null; s.device = s.device || null; s.admin = s.admin || null;
   s.mode = s.mode || null; s.cw = s.cw || null; s.cp = s.cp || {}; s.rate = s.rate || 0;
   return s;
 }
@@ -249,8 +318,10 @@ function acct(entries, rate, rates) {
     return r;
   };
   let days = 0, wage = 0, extras = 0, loans = 0, own = 0, work = 0, otHours = 0;
+  const lastDay = {};
+  on.forEach(e => { if (e.type === 'day' && (!lastDay[e.day] || e.ts >= lastDay[e.day].ts)) lastDay[e.day] = e; });
+  Object.keys(lastDay).forEach(d => { const e = lastDay[d]; if (Number(e.hour) > 0) { days++; wage += rateFor(e.day); } });
   on.forEach(e => {
-    if (e.type === 'day' && Number(e.hour) > 0) { days++; wage += rateFor(e.day); }
     if (e.type === 'ot') {
       const h = Number(e.hour) || 0; otHours += h;
       extras += Number(e.amount) > 0 ? Number(e.amount) : h * rateFor(e.day) / 8;
@@ -324,10 +395,23 @@ const IC = {
 function openSheet(title, html) { el('sheetTitle').textContent = title; el('sheetBody').innerHTML = html; el('sheetWrap').classList.remove('hidden'); }
 function closeSheet() { el('sheetWrap').classList.add('hidden'); }
 
+
+function tabsBar() {
+  const ic = {
+    day: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><path d="M9 15l2 2 4-4"/></svg>',
+    acct: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>',
+    notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h9l4 4v12H6z"/><path d="M9 11h7M9 15h5"/></svg>'
+  };
+  return '<div class="tabsbar">' + [['day', ic.day, 'يومي'], ['acct', ic.acct, 'حسابي'], ['notes', ic.notes, 'ملاحظات']]
+    .map(([k, i, n]) => `<div class="${V.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${n}</div>`).join('') + '</div>';
+}
+
 function render() {
-  if (DEMO && !document.querySelector('.badge')) { const d=document.createElement('div'); d.className='badge'; d.textContent='عرض تجريبي — أسماء وأرقام مثال'; document.body.appendChild(d); document.body.style.paddingTop='16px'; }
+  if (DEMO && !document.querySelector('.badge')) { const d = document.createElement('div'); d.className = 'badge'; d.textContent = 'عرض تجريبي — أسماء وأرقام مثال'; document.body.appendChild(d); }
   if (!S.device || !S.device.token) return noLinkScreen();
-  return homeScreen();
+  const body = V.tab === 'acct' ? acctScreen() : V.tab === 'notes' ? notesScreen() : dayScreen();
+  el('app').innerHTML = headerWorker() + body + tabsBar();
+  paintPill();
 }
 
 const QS = new URLSearchParams(location.search);
@@ -364,55 +448,114 @@ function noLinkScreen() {
   </div>`;
 }
 
+
 function headerWorker() {
+  const a = acct(S.entries, S.rate, []);
   return `<div class="hd"><div class="hd-row">
-      <div><h1>دفتر شغل</h1><div class="sub">${esc(S.device ? S.device.name : 'شغل النقاشة')}</div></div>
-      <div class="menu-btn" data-act="menu">☰</div>
+    <div style="flex:1">
+      <div class="sub" style="font-size:12.5px">${esc((S.device && S.device.name) || 'شغل النقاشة')}</div>
+      <div class="due">${money(a.owed)} ج</div>
+      <div class="duelbl">فاضل لك · اليومية ${money(a.rate)} ج</div>
+    </div>
+    <div class="menu-btn" data-act="menu">☰</div>
   </div></div>`;
 }
 
-function homeScreen() {
-  const t = V.day || iso();
-  const today = iso();
+function wkStart(off) {
+  const d = new Date(iso() + 'T00:00:00');
+  d.setDate(d.getDate() - ((d.getDay() + 1) % 7) + (off || 0) * 7);
+  return iso(d);
+}
+
+function weekStrip() {
+  const today = iso(), t = V.day || today;
+  const ws = wkStart(V.wk || 0);
+  const names = ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
+  let cells = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(ws + 'T00:00:00'); d.setDate(d.getDate() + i);
+    const ds = iso(d), future = ds > today, st = dayState(S.entries, ds);
+    const cls = future ? 'future' : st === 'present' ? 'on' : st === 'absent' ? 'off' : 'empty';
+    cells += `<div class="dcell2 ${cls} ${ds === t ? 'sel' : ''}" ${future ? '' : `data-act="day-mark" data-day="${ds}"`}>
+      <span class="dn">${names[d.getDay()]}</span><span class="dd">${shortDay(ds)}</span>
+      <b>${future ? '—' : st === 'present' ? '✓' : st === 'absent' ? '✕' : '·'}</b></div>`;
+  }
+  const we = iso(new Date(new Date(ws + 'T00:00:00').getTime() + 6 * 864e5));
+  return `<div class="card" style="padding:11px 12px">
+    <div class="wkhead"><div class="cnav" data-act="wk" data-n="-1">›</div>
+      <div class="wklbl">أسبوع ${shortDay(ws)} — ${shortDay(we)}</div>
+      <div class="cnav ${(V.wk || 0) >= 0 ? 'off' : ''}" data-act="wk" data-n="1">‹</div></div>
+    <div class="daysgrid">${cells}</div></div>`;
+}
+
+function dayScreen() {
+  const today = iso(), t = V.day || today;
   const st = dayState(S.entries, t);
+  const rev = scopeOf(S.entries).revoked;
+  const a = acct(S.entries, S.rate, []);
+  const rows = S.entries.filter(e => e.day === t && !['day', 'rev'].includes(e.type) && !rev.has(e.id)).sort((x, y) => y.ts - x.ts);
+  return `<div class="body">
+    ${weekStrip()}
+    <div class="card" style="padding:12px 14px">
+      <div class="date-card" style="padding:0"><div class="d">${fmtDay(t)}</div>
+        <div class="cnav" data-act="open-cal" style="width:36px;height:36px"><div class="cal"></div></div></div>
+      <div class="btn ${st === 'present' ? 'teal' : st === 'absent' ? 'danger' : 'navy'}" style="margin-top:10px" data-act="toggle-day">
+        ${st === 'present' ? 'حاضر ✓ — دوس تحوّله غياب' : st === 'absent' ? 'غياب ✕ — دوس تحوّله حاضر' : 'سجّل اليوم حاضر'}</div>
+      ${t !== today ? `<div class="backtoday" style="margin-top:8px" data-act="back-today">رجوع للنهارده</div>` : ''}
+    </div>
+    <div class="row2">
+      <div class="tile" data-act="sheet-exp"><div class="ico">${IC.bag}</div><div class="k">مصروف</div><div class="v">${money(a.work)}</div></div>
+      <div class="tile" data-act="sheet-adv"><div class="ico">${IC.hand}</div><div class="k">سلفة — بتتخصم</div><div class="v">${money(a.loans)}</div></div>
+    </div>
+    <div class="row2">
+      <div class="tile" data-act="sheet-own"><div class="ico">${IC.hand}</div><div class="k">دفعت من جيبي</div><div class="v">${money(a.own)}</div></div>
+      <div class="tile" data-act="sheet-ot"><div class="ico">${IC.clock}</div><div class="k">ساعات إضافي</div><div class="v">${a.otHours}</div></div>
+    </div>
+    <div class="tile gold tap slim" data-act="sheet-note"><div class="k" style="color:#7a5a17">ملاحظة اليوم</div><div class="v">اكتب ›</div></div>
+    <div class="offline" id="pill"><span class="dot"></span>محفوظ ✓</div>
+    ${rows.length ? `<div class="list">${rows.map(r => rowHTML(r)).join('')}</div>` : `<div class="hint" style="text-align:center;padding:6px 0">مفيش حركات على اليوم ده</div>`}
+  </div>`;
+}
+
+function acctScreen() {
   const a = acct(S.entries, S.rate, []);
   const rev = scopeOf(S.entries).revoked;
-  const dayRows = S.entries.filter(e => e.day === t && !['day','rev'].includes(e.type) && !rev.has(e.id)).sort((a,b)=>b.ts-a.ts);
-  const start = S.start ? S.start.split('-').reverse().join('/') : '—';
-
-  el('app').innerHTML = `
-  ${headerWorker()}
-  <div class="body">
-    <div class="card date-card tap" data-act="open-cal"><div class="d">${fmtDay(t)}</div><div class="cal"></div></div>
-    ${t !== today ? `<div class="backtoday" data-act="back-today">رجوع للنهارده</div>` : ''}
-    <div class="row2">
-      <div class="tile"><div class="k">يوم البداية</div><div class="v">${start}</div></div>
-      <div class="tile tap" data-act="toggle-day"><div class="k">حالة اليوم</div>
-        <div class="v ${st==='present'?'ok':(st==='absent'?'no':'')}">${st==='present'?'حاضر ✓':(st==='absent'?'غياب ✕':'لسه ما سجلتش')}</div></div>
+  const all = S.entries.filter(e => e.type !== 'day').slice().sort((x, y) => y.ts - x.ts);
+  return `<div class="body">
+    <div class="card"><div class="tot" style="border:0;padding:0">
+        <div><div class="k">أيام الشغل</div><div class="v">${a.days}</div></div>
+        <div><div class="k">الإضافي</div><div class="v">${a.otHours}</div></div>
+        <div><div class="k">السلف</div><div class="v">${money(a.loans)}</div></div>
+        <div><div class="k">فاضل لك</div><div class="v">${money(a.owed)}</div></div>
+      </div>
+      <div class="kv" style="margin-top:10px"><span>اليومية</span><b>${money(a.rate)}</b></div>
+      <div class="kv"><span>أيام الشغل × اليومية</span><b>${money(a.wage)}</b></div>
+      <div class="kv"><span>الإضافي (${a.otHours} ساعة)</span><b>${money(a.extras)}</b></div>
+      <div class="kv"><span>دفعت من جيبي</span><b>${money(a.own)}</b></div>
+      <div class="kv"><span>مصاريف الشغل على المقاول</span><b>${money(a.work)}</b></div>
     </div>
     <div class="row2">
-      <div class="tile navy tap" data-act="sheet-exp"><div class="ico">${IC.bag}</div><div class="k">مصاريف الشغل</div><div class="v">${money(a.work)}</div></div>
-      <div class="tile navy tap" data-act="sheet-ot"><div class="ico">${IC.clock}</div><div class="k">الساعات الإضافي</div><div class="v">${a.otHours}</div></div>
+      <div class="btn ghost" data-act="sheet-details">تفاصيل الحساب</div>
+      <div class="btn navy" data-act="sheet-settle">تصفية</div>
     </div>
-    <div class="row2">
-      <div class="tile tap" data-act="sheet-adv"><div class="ico">${IC.hand}</div><div class="k">سلفة — بتتخصم</div><div class="v">${money(a.loans)}</div></div>
-      <div class="tile tap" data-act="sheet-own"><div class="ico">${IC.hand}</div><div class="k">من جيبي — بيتزود</div><div class="v">${money(a.own)}</div></div>
+    <div class="card"><h3 class="h3">السجل</h3>
+      ${all.length ? all.map(e => `<div class="it"><div class="l"><b>${labelOf(e)}</b><span class="tag">${fmtDay(e.day)}</span></div>
+        <div class="r">${e.type === 'ot' ? (e.hour || 0) : (['note', 'set', 'rev'].includes(e.type) ? '' : money(e.amount))}</div>
+        ${['exp', 'adv', 'cus', 'ot'].includes(e.type) && !rev.has(e.id) ? `<div class="rev" data-act="rev" data-id="${e.id}">عكس</div>` : ''}</div>`).join('')
+        : '<div class="empty">مفيش حركات</div>'}
     </div>
-    <div class="tile gold tap slim" data-act="sheet-note"><div class="k" style="color:#7a5a17">ملاحظات</div><div class="v">اكتب ›</div></div>
-    <div class="offline" id="pill"><span class="dot"></span>محفوظ ✓</div>
-    ${dayRows.length ? `<div class="list">${dayRows.map(r=>rowHTML(r)).join('')}</div>` : ''}
-    <div class="tot">
-      <div><div class="k">أيام الشغل</div><div class="v">${a.days}</div></div>
-      <div><div class="k">الإضافي</div><div class="v">${a.otHours}</div></div>
-      <div><div class="k">السلف</div><div class="v">${money(a.loans)}</div></div>
-      <div><div class="k">المستحق</div><div class="v">${money(a.owed)}</div></div>
-    </div>
-  </div>
-  <div class="actions">
-    <div class="btn navy" data-act="sheet-details">تفاصيل الحساب</div>
-    <div class="btn primary" data-act="sheet-settle">تصفية</div>
   </div>`;
-  paintPill();
+}
+
+function notesScreen() {
+  const rev = scopeOf(S.entries).revoked;
+  const ns = S.entries.filter(e => e.type === 'note' && !rev.has(e.id)).sort((x, y) => y.ts - x.ts);
+  return `<div class="body">
+    <div class="card"><h3 class="h3">ملاحظاتي</h3>
+      <div class="hint">اكتب أي حاجة تفتكرها — بتتحفظ لوحدها.</div>
+      <div class="btn gold" style="margin-top:10px" data-act="sheet-note">+ اكتب ملاحظة</div></div>
+    ${ns.length ? ns.map(n => `<div class="noteitem"><div class="nd">${fmtDay(n.day)}</div><div class="nt">${esc(n.note)}</div></div>`).join('') : '<div class="empty">مفيش ملاحظات</div>'}
+  </div>`;
 }
 
 function signTag(e) {
@@ -610,6 +753,13 @@ document.addEventListener('click', (e) => {
     addEntry({ type:'day', day:t2, hour: st === 'present' ? 0 : 8 });
     toast(st === 'present' ? 'اتسجل غياب' : 'اتسجل حاضر');
     render();
+  }
+  if (act === 'tab') { V.tab = t.dataset.tab; V.day = null; window.scrollTo(0, 0); render(); }
+  if (act === 'wk') { V.wk = (V.wk || 0) + Number(t.dataset.n); render(); }
+  if (act === 'day-mark') {
+    const ds = t.dataset.day; const st0 = dayState(S.entries, ds);
+    addEntry({ type: 'day', day: ds, hour: st0 === 'present' ? 0 : 8 });
+    V.day = ds; render(); toast(st0 === 'present' ? 'اتسجل غياب' : 'اتسجل حاضر');
   }
   if (act === 'sheet-exp') sheetExpense();
   if (act === 'sheet-work') sheetWork();

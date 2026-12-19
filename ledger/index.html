@@ -211,8 +211,9 @@ function addEntry(e) {
   save(); sync(); return entry;
 }
 function reverseEntry(id) {
-  if (!S.entries.find(x => x.id === id)) return;
-  addEntry({ type: 'rev', rev_of: id, amount: 0 });
+  const orig = S.entries.find(x => x.id === id);
+  if (!orig) return;
+  addEntry({ type: 'rev', rev_of: id, amount: 0, day: orig.day, hour: orig.hour, src: orig.src, cat: orig.cat, from_who: orig.from_who });
   toast('اتلغت — الأصل باقي في السجل');
 }
 
@@ -328,6 +329,7 @@ function signupScreen() {
     <h1>اسمك إيه؟</h1>
     <p>اكتب اسمك مرة واحدة. الاسم بيبقى بتاعك على الموبايل ده، ومحدش تاني يقدر يسجل بيه.</p>
     <div class="f" style="margin-top:6px"><input id="nm" placeholder="الاسم" autocomplete="off"></div>
+    <div class="f"><label>كود الورشة</label><input id="shop" inputmode="numeric" placeholder="الكود اللي خدته من المسؤول" autocomplete="off"></div>
     <div class="btn primary" data-act="signup">تمام</div>
     <div class="hint" style="color:#9fb0c6;text-align:center" data-act="role-back">رجوع</div>
   </div>`;
@@ -662,9 +664,25 @@ function sheetMenu() {
       ${S.mode==='worker' ? `<div class="kv"><span>اليومية</span><b>${money(S.rate)}</b></div>` : ''}
     </div>
     ${S.mode==='worker' ? `<div class="btn ghost" style="margin-bottom:10px" data-act="sheet-details">تفاصيل الحساب والسجل</div>` : ''}
+    ${S.mode==='admin' ? `<div class="btn ghost" style="margin-bottom:10px" data-act="sheet-shop">كود الورشة</div>` : ''}
     <div class="btn ghost" style="margin-bottom:10px" data-act="switch-role">تبديل الوضع</div>
     <div class="btn danger" data-act="wipe">مسح بيانات الموبايل</div>
     <div class="hint" style="margin-top:12px">بياناتك محفوظة على الموبايل. لو مسحت التطبيق أو بياناته بتضيع — اللي اترفع على السيرفر بيفضل.</div>`);
+}
+function sheetShop() {
+  const cur = S.shopCode || '';
+  openSheet('كود الورشة', `
+    <div class="hint" style="margin-bottom:10px">كود واحد لكل الصنايعية. الصنايعي بيكتبه مرة واحدة أول ما يسجل اسمه على موبايله. من غيره مفيش حد يقدر يسجل.</div>
+    <div class="card" style="padding:12px 14px;margin-bottom:12px">
+      <div class="kv"><span>الكود الحالي</span><b id="scur">${cur ? esc(cur) : 'مش متحدد'}</b></div>
+    </div>
+    <div class="f"><label>${cur ? 'غيّره لكود جديد' : 'الكود'}</label><input id="scode" inputmode="numeric" placeholder="مثال 4021" autocomplete="off"></div>
+    <div class="btn primary" data-act="save-shop">حفظ</div>
+    <div class="hint" style="margin-top:10px">الكود هنا ظاهر ليك انت بس، تقدر تشوفه أو تغيّره في أي وقت من غير ما تفتكر القديم. لو غيّرته، الصنايعية اللي مسجلين خلاص بيفضلوا زي ما هما.</div>`);
+  if (!DEMO && S.admin) fetch(API + '/api/admin/shop-code', { headers: { authorization: 'Bearer ' + S.admin } })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && el('scur')) { S.shopCode = d.code || ''; el('scur').textContent = d.code || 'مش متحدد'; save(); } })
+    .catch(() => {});
 }
 function sheetAddWorker() {
   openSheet('إضافة صنايعي', `
@@ -688,10 +706,14 @@ function sheetRate(id) {
 function doSignup() {
   const nm = (el('nm').value || '').trim();
   if (nm.length < 2) return toast('اكتب اسمك');
+  const shop = (el('shop') ? el('shop').value || '' : '').trim();
   if (DEMO) { S.device = { name: nm, token: 'demo' }; save(); S.mode='worker'; render(); return; }
-  fetch(API + '/api/register', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ name: nm }) })
+  fetch(API + '/api/register', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ name: nm, code: shop }) })
     .then(async r => { const d = await r.json().catch(()=>({}));
-      if (!r.ok) throw new Error(d.error === 'name_taken' ? 'الاسم ده مستخدم على موبايل تاني' : 'مش عارف أسجل دلوقتي');
+      if (!r.ok) throw new Error(d.error === 'name_taken' ? 'الاسم ده مستخدم على موبايل تاني — كلّم المسؤول'
+        : d.error === 'code_required' ? 'اكتب كود الورشة'
+        : d.error === 'code_wrong' ? 'كود الورشة غلط'
+        : 'مش عارف أسجل دلوقتي');
       S.device = { worker_id: d.worker_id, token: d.token, name: d.name }; S.rate = d.rate || 0; save(); render(); })
     .catch(e => toast(e.message || 'مفيش نت — جرّب تاني'));
 }
@@ -741,6 +763,7 @@ document.addEventListener('click', (e) => {
   if (act === 'sheet-note') sheetNote();
   if (act === 'sheet-settle') sheetSettle();
   if (act === 'sheet-details') sheetDetails();
+  if (act === 'sheet-shop') sheetShop();
   if (act === 'sheet-add-worker') sheetAddWorker();
   if (act === 'sheet-rate') sheetRate(t.dataset.id);
 
@@ -784,6 +807,14 @@ document.addEventListener('click', (e) => {
     const a = acct(S.entries, S.rate, []);
     if (!a.owed && !a.taken) return toast('مفيش حاجة تتصفى');
     addEntry({ type:'set', amount: a.owed }); closeSheet(); render(); toast('اتعملت التصفية');
+  }
+  if (act === 'save-shop') {
+    const code = (el('scode').value || '').trim();
+    if (!/^\d{4,6}$/.test(code)) return toast('٤ لـ ٦ أرقام');
+    if (DEMO) { S.shopCode = code; save(); toast('اتحفظ'); closeSheet(); return; }
+    fetch(API + '/api/admin/set-shop-code', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+S.admin}, body: JSON.stringify({ code }) })
+      .then(async r => { if (!r.ok) throw new Error('مش عارف أحفظ'); const d = await r.json().catch(()=>({})); S.shopCode = d.code || code; save(); closeSheet(); toast('كود الورشة اتحفظ'); })
+      .catch(e => toast(e.message));
   }
   if (act === 'save-worker') {
     const nm = (el('wname').value||'').trim(); const rt = Number((el('wrate').value||'').replace(/[^\d.]/g,''));

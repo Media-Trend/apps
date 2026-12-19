@@ -81,7 +81,7 @@ body{
 .btn.danger{background:#fff;color:var(--red);border-color:#e7cfc9}
 .btn:active{opacity:.9}
 
-/* admin list */
+/* list */
 .search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
 .search input{border:0;outline:0;flex:1;font:inherit;background:transparent;color:var(--ink)}
 .search input::placeholder{color:#a9b0bb}
@@ -195,7 +195,7 @@ function load() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
   s.entries = s.entries || []; s.cats = s.cats || DEF_CATS.slice();
-  s.start = s.start || null; s.device = s.device || null; s.admin = s.admin || null;
+  s.start = s.start || null; s.device = s.device || null;
   s.mode = s.mode || null; s.cw = s.cw || null; s.cp = s.cp || {}; s.rate = s.rate || 0;
   return s;
 }
@@ -305,35 +305,50 @@ const IC = {
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="#e6b455" stroke-width="1.8"><path d="M4 20l4-1 9-9-3-3-9 9-1 4z"/><path d="M14 6l3 3"/></svg>'
 };
 
+
+function openSheet(title, html) { el('sheetTitle').textContent = title; el('sheetBody').innerHTML = html; el('sheetWrap').classList.remove('hidden'); }
+function closeSheet() { el('sheetWrap').classList.add('hidden'); }
+
 function render() {
   if (DEMO && !document.querySelector('.badge')) { const d=document.createElement('div'); d.className='badge'; d.textContent='عرض تجريبي — أسماء وأرقام مثال'; document.body.appendChild(d); document.body.style.paddingTop='16px'; }
-  if (!S.mode) return roleScreen();
-  if (S.mode === 'admin') return V.pid ? personScreen(V.pid) : (S.admin ? adminList() : adminAuth());
-  if (!S.device) return signupScreen();
+  if (!S.device || !S.device.token) return noLinkScreen();
   return homeScreen();
 }
 
-function roleScreen() {
+const QS = new URLSearchParams(location.search);
+const HS = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+const LINK = QS.get('k') || HS.get('k');
+if (LINK && (!S.device || S.device.token !== LINK)) {
+  S.entries = []; S.start = null; S.rate = 0; S.cp = null;
+  S.device = { token: LINK };
+  save();
+}
+
+async function pull() {
+  if (DEMO || !S.device || !S.device.token || !navigator.onLine) return;
+  try {
+    const r = await fetch(API + '/api/entries', { headers: { authorization: 'Bearer ' + S.device.token } });
+    if (!r.ok) return;
+    const d = await r.json();
+    const srv = (d.entries || []).map(e => Object.assign({}, e, { pending: false }));
+    const ids = new Set(srv.map(e => e.id));
+    const mine = S.entries.filter(e => e.pending && !ids.has(e.id));
+    S.entries = srv.concat(mine).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    S.rate = d.rate || S.rate || 0;
+    S.device.name = d.name || S.device.name;
+    if (S.entries.length) { const ds = S.entries.map(e => e.day).sort(); S.start = S.start || ds[0]; }
+    save(); render();
+  } catch (e) {}
+}
+
+function noLinkScreen() {
   el('app').innerHTML = `
   <div class="role">
     <h1>دفتر شغل</h1>
-    <p>دفتر النقاشة: أيام الشغل، الإضافي، السلف والمصاريف — وكل حاجة بتتحسب لوحدها، وشغالة من غير نت.</p>
-    <div style="height:8px"></div>
-    <div class="btn primary" data-act="role-worker">أنا صنايعي — أسجل يومي</div>
-    <div class="btn light" data-act="role-admin">أنا المسؤول — أشوف الأسماء</div>
+    <p>افتح اللينك اللي اتبعتلك على الواتس عشان تشوف حسابك.</p>
   </div>`;
 }
-function signupScreen() {
-  el('app').innerHTML = `
-  <div class="role">
-    <h1>اسمك إيه؟</h1>
-    <p>اكتب اسمك مرة واحدة. الاسم بيبقى بتاعك على الموبايل ده، ومحدش تاني يقدر يسجل بيه.</p>
-    <div class="f" style="margin-top:6px"><input id="nm" placeholder="الاسم" autocomplete="off"></div>
-    <div class="f"><label>كود الورشة</label><input id="shop" inputmode="numeric" placeholder="الكود اللي خدته من المسؤول" autocomplete="off"></div>
-    <div class="btn primary" data-act="signup">تمام</div>
-    <div class="hint" style="color:#9fb0c6;text-align:center" data-act="role-back">رجوع</div>
-  </div>`;
-}
+
 function headerWorker() {
   return `<div class="hd"><div class="hd-row">
       <div><h1>دفتر شغل</h1><div class="sub">${esc(S.device ? S.device.name : 'شغل النقاشة')}</div></div>
@@ -391,6 +406,7 @@ function signTag(e) {
   if (e.type === 'cus') return '<span class="pill">على المقاول</span>';
   return '';
 }
+
 function rowHTML(e) {
   const map = {
     exp: ['مصروف', e.cat || ''],
@@ -405,163 +421,6 @@ function rowHTML(e) {
   const val = (e.type === 'note' || e.type === 'set' || e.type === 'rev') ? '' : (e.type === 'ot' ? (e.hour||0) : money(e.amount));
   return `<div class="it"><div class="l"><b>${m[0]}</b>${m[1]?`<span class="tag">${esc(m[1])}</span>`:''}${signTag(e)}${e.note?`<span class="tag">${esc(e.note)}</span>`:''}</div><div class="r">${val}</div></div>`;
 }
-function adminAuth() {
-  el('app').innerHTML = `
-  <div class="role">
-    <h1>كود المسؤول</h1>
-    <p>أول مرة تحط كود من ٦ أرقام بنفسك، والموبايل ده بيفتكره بعد كده. الكود بيتخزن مشفّر على السيرفر، والصنايعية مش بيشوفوا الشاشة دي.</p>
-    <div class="f" style="margin-top:6px"><input id="code" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" autocomplete="off"></div>
-    <div class="btn primary" data-act="admin-enter">دخول</div>
-    <div class="hint" style="color:#9fb0c6;text-align:center" data-act="role-back">رجوع</div>
-  </div>`;
-}
-
-function adminList() {
-  const list = S.cw || [];
-  const q = V.q.trim();
-  const shown = q ? list.filter(w => w.name.indexOf(q) >= 0) : list;
-  el('app').innerHTML = `
-  <div class="hd"><div class="hd-row">
-    <div><h1>دفتر شغل</h1><div class="sub">إدارة الحسابات</div></div>
-    <div class="menu-btn" data-act="menu">☰</div>
-  </div></div>
-  <div class="body">
-    <div class="card" style="padding:11px 14px;display:flex;align-items:center;justify-content:space-between">
-      <div><div class="k" style="font-size:11.5px;color:#8b93a1">مصاريف الشغل على المقاول</div>
-        <div style="font-size:16px;font-weight:800;margin-top:2px">${money((list||[]).reduce((s,w)=>s+(w.work||0),0))}</div></div>
-      <div style="text-align:left"><div style="font-size:11.5px;color:#8b93a1">عدد الصنايعية</div>
-        <div style="font-size:16px;font-weight:800;margin-top:2px">${(list||[]).length}</div></div>
-    </div>
-    <div class="search"><input id="q" value="${esc(V.q)}" placeholder="ابحث عن اسم الصنايعي…" autocomplete="off"></div>
-    <div class="names">
-      ${shown.length ? shown.map(w => `
-        <div class="name" data-act="open-person" data-id="${w.id}">
-          <div class="avatar sm">${esc(w.name.trim().charAt(0))}</div>
-          <div class="nm">${esc(w.name)}
-            <div class="meta">${w.work_days || 0} يوم · له ${money(w.owed || 0)} · خد ${money(w.loans || 0)}</div>
-          </div>
-          <div class="amt ${w.owed ? '' : 'z'}">${money(w.owed || 0)}</div>
-          <div style="color:#c3c8d0;font-size:15px">‹</div>
-        </div>`).join('') : `<div class="empty">${S.cw ? 'مفيش أسماء' : 'بيحمّل…'}</div>`}
-    </div>
-    <div class="addline" data-act="sheet-add-worker">+ إضافة صنايعي</div>
-  </div>
-  <div class="actions"><div class="btn ghost" data-act="refresh">تحديث الأسماء</div></div>`;
-  const qi = el('q');
-  if (qi) qi.oninput = (e) => {
-    V.q = e.target.value;
-    const pos = e.target.selectionStart;
-    adminList();
-    const n = el('q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} }
-  };
-  if (!S.cw) loadAdminList();
-}
-
-async function loadAdminList() {
-  if (DEMO) { S.cw = S.cw || []; return; }
-  try {
-    const r = await fetch(API + '/api/admin/workers', { headers: { authorization: 'Bearer ' + S.admin } });
-    if (r.ok) {
-      S.cw = (await r.json()).workers || []; save();
-      if (S.mode === 'admin' && !V.pid) adminList();
-    } else if (r.status === 401) { S.admin = null; save(); render(); }
-  } catch (e) { toast('مفيش نت — بنعرض آخر حاجة محفوظة'); }
-}
-
-function personScreen(id) {
-  const w = (S.cw || []).find(x => x.id === id) || { name: '…', id: id, rate: 0 };
-  const data = S.cp[id] || null;
-  const entries = data ? data.entries : [];
-  const rates = data ? (data.rates || []) : [];
-  const rate = (data && data.rate) || w.rate || 0;
-  const a = acct(entries, rate, rates);
-  const tab = V.tab;
-  el('app').innerHTML = `
-  <div class="hd"><div class="hd-row">
-    <div style="display:flex;align-items:center;gap:10px">
-      <div class="back-btn" data-act="back-list">›</div>
-      <div><h1>${esc(w.name)}</h1><div class="sub">اليومية ${money(rate)}</div></div>
-    </div>
-    <div class="avatar">${esc(w.name.trim().charAt(0))}</div>
-  </div></div>
-  <div class="body">
-    <div class="tot">
-      <div><div class="k">أيام الشغل</div><div class="v">${a.days}</div></div>
-      <div><div class="k">الإضافي</div><div class="v">${a.otHours}</div></div>
-      <div><div class="k">السلف</div><div class="v">${money(a.loans)}</div></div>
-      <div><div class="k">المستحق</div><div class="v">${money(a.owed)}</div></div>
-    </div>
-    <div class="tabs">
-      <div class="${tab==='hist'?'on':''}" data-act="tab" data-tab="hist">التاريخ</div>
-      <div class="${tab==='notes'?'on':''}" data-act="tab" data-tab="notes">الملاحظات</div>
-      <div class="${tab==='det'?'on':''}" data-act="tab" data-tab="det">التفاصيل</div>
-    </div>
-    ${tab==='hist' ? histTab(entries, rate, rates) : tab==='notes' ? notesTab(entries) : detTab(entries, a, id, rate, rates)}
-  </div>
-  <div class="actions">
-    <div class="btn ghost" data-act="sheet-rate" data-id="${id}">تغيير اليومية</div>
-    <div class="btn navy" data-act="refresh-person" data-id="${id}">تحديث</div>
-  </div>`;
-  if (!data) loadPerson(id);
-}
-
-function histTab(entries, rate, rates) {
-  const { on } = scopeOf(entries);
-  const rateFor = (day) => { let r = Number(rate)||0; (rates||[]).forEach(x => { if (x.day <= day) r = Number(x.rate)||0; }); return r; };
-  const days = [...new Set(entries.filter(e=>e.type==='day').map(e=>e.day))].sort().reverse();
-  if (!days.length) return `<div class="empty">مفيش أيام مسجلة</div>`;
-  const rows = days.map(d => {
-    const st = dayState(entries, d);
-    const de = on.filter(e=>e.day===d);
-    const ot = de.filter(e=>e.type==='ot').reduce((a,e)=>a+(e.hour||0),0);
-    const exp = de.filter(e=>e.type==='exp' && e.src!=='own').reduce((a,e)=>a+e.amount,0);
-    const took = de.filter(e=>e.type==='adv' && e.src!=='own').reduce((a,e)=>a+e.amount,0);
-    if (st === 'absent') return `<tr><td class="x">${shortDay(d)}</td><td><span class="cross"></span></td><td class="x">—</td><td class="x">—</td><td class="x">—</td></tr>`;
-    const own = de.filter(e=>['exp','adv'].includes(e.type) && e.src==='own').reduce((a,e)=>a+e.amount,0);
-    const net = rateFor(d) + (ot * rateFor(d) / 8) + own - took;
-    return `<tr><td>${shortDay(d)}</td><td>✓</td><td>${ot||'—'}</td><td>${exp?money(exp):'—'}</td><td class="n">${net?money(net):'—'}</td></tr>`;
-  }).join('');
-  return `<table><tr><th>التاريخ</th><th>حاضر</th><th>إضافي</th><th>مصاريف الشغل</th><th>الصافي</th></tr>${rows}</table>`;
-}
-
-function notesTab(entries) {
-  const { on } = scopeOf(entries);
-  const notes = on.filter(e=>e.type==='note').sort((a,b)=>b.ts-a.ts);
-  return `${notes.length ? notes.map(n=>`<div class="note"><div class="d">${fmtDay(n.day)}</div><div class="t">${esc(n.note)}</div></div>`).join('') : `<div class="empty">مفيش ملاحظات</div>`}
-  <div class="hint" style="text-align:center;margin-top:10px">الملاحظات بيكتبها الصنايعي من موبايله.</div>`;
-}
-
-function detTab(entries, a, id, rate, rates) {
-  const { on } = scopeOf(entries);
-  const rows = on.filter(e=>['exp','adv','cus','ot','set'].includes(e.type)).sort((a,b)=>b.ts-a.ts);
-  const hist = (rates || []).slice().sort((x,y)=> x.day < y.day ? 1 : -1);
-  return `
-  <div class="card" style="padding:12px 14px">
-    <div class="kv"><span>اليومية الحالية</span><b>${money(rate)}</b></div>
-    <div class="kv"><span>أيام الشغل × اليومية</span><b>${money(a.wage)}</b></div>
-    <div class="kv"><span>الإضافي</span><b>${money(a.extras)}</b></div>
-    <div class="kv"><span>السلف (بتتخصم)</span><b>${money(a.loans)}</b></div>
-    <div class="kv"><span>دفع من جيبه (بيتزود)</span><b>${money(a.own)}</b></div>
-    <div class="kv"><span>المستحق له</span><b>${money(a.owed)}</b></div>
-    <div class="kv"><span>مصاريف الشغل على المقاول</span><b>${money(a.work)}</b></div>
-  </div>
-  ${hist.length ? `<div class="hint" style="margin:10px 2px">اليومية اتغيرت: ${hist.map(h=>`${shortDay(h.day)} → ${money(h.rate)}`).join(' · ')}</div>` : ''}
-  <div class="list" style="margin-top:10px">${rows.length ? rows.map(rowHTML).join('') : '<div class="empty">مفيش حركات</div>'}</div>`;
-}
-
-async function loadPerson(id) {
-  if (DEMO) return;
-  try {
-    const r = await fetch(API + '/api/admin/worker?id=' + encodeURIComponent(id), { headers: { authorization: 'Bearer ' + S.admin } });
-    if (r.ok) {
-      const d = await r.json();
-      S.cp[id] = { entries: d.entries || [], rates: d.rates || [], rate: (d.worker && d.worker.rate) || 0 }; save();
-      if (V.pid === id) personScreen(id);
-    }
-  } catch (e) { toast('مفيش نت — بنعرض آخر حاجة محفوظة'); }
-}
-function openSheet(title, html) { el('sheetTitle').textContent = title; el('sheetBody').innerHTML = html; el('sheetWrap').classList.remove('hidden'); }
-function closeSheet() { el('sheetWrap').classList.add('hidden'); }
 
 function sheetWork() {
   openSheet('مصاريف الشغل', `
@@ -573,6 +432,7 @@ function sheetWork() {
     <div class="hint" style="margin:-4px 2px 12px">دي بتتدفع من فلوس المقاول (العهدة)، وبتتحسب عليه — مش بتتخصم من مستحقك.</div>
     <div class="btn primary" data-act="save-work">حفظ</div>`);
 }
+
 function sheetOwn() {
   openSheet('مصروف من جيبي', `
     <div class="f"><label>المبلغ</label><input id="amt" inputmode="numeric" placeholder="0"></div>
@@ -583,6 +443,7 @@ function sheetOwn() {
     <div class="hint" style="margin:-4px 2px 12px">دفعتها من جيبك لأن الفلوس مجتش — بتتزود على اللي للمقاول عندك.</div>
     <div class="btn primary" data-act="save-own">حفظ</div>`);
 }
+
 function sheetExpense() {
   openSheet('مصروف', `
     <div class="f"><label>المبلغ</label><input id="amt" inputmode="numeric" placeholder="0"></div>
@@ -594,11 +455,13 @@ function sheetExpense() {
     <div class="hint" style="margin:-4px 2px 12px">من المقاول = بيتخصم من المستحق · من جيبي = بيتزود على المستحق.</div>
     <div class="btn primary" data-act="save-exp">حفظ</div>`);
 }
+
 function sheetOT() {
   openSheet('الساعات الإضافي', `
     <div class="f"><label>عدد الساعات</label><input id="hrs" inputmode="numeric" placeholder="0"></div>
     <div class="btn primary" data-act="save-ot">حفظ</div>`);
 }
+
 function sheetAdv() {
   openSheet('سلفة', `
     <div class="f"><label>المبلغ</label><input id="amt" inputmode="numeric" placeholder="0"></div>
@@ -606,11 +469,13 @@ function sheetAdv() {
     <div class="hint" style="margin:-4px 2px 12px">من المقاول = بيتخصم من المستحق · من جيبي = بيتزود على المستحق.</div>
     <div class="btn primary" data-act="save-adv">حفظ</div>`);
 }
+
 function sheetNote() {
   openSheet('ملاحظة', `
     <div class="f"><label>اكتب اللي عايزه</label><textarea id="note" placeholder="مثال: استلمت شقة الدور التالت…"></textarea></div>
     <div class="btn primary" data-act="save-note">حفظ</div>`);
 }
+
 function sheetSettle() {
   const a = acct(S.entries, S.rate, []);
   openSheet('تصفية', `
@@ -621,6 +486,7 @@ function sheetSettle() {
     <div class="hint" style="margin:12px 2px">التصفية بتقفل الحساب لحد النهارده. الحركات القديمة بتفضل في السجل زي ما هي، والحساب يبدأ من جديد بعدها.</div>
     <div class="btn primary" data-act="do-settle">تصفية الحساب</div>`);
 }
+
 function sheetDetails() {
   const a = acct(S.entries, S.rate, []);
   const all = S.entries.slice().sort((a,b)=>b.ts-a.ts);
@@ -645,6 +511,7 @@ function sheetDetails() {
         : '<div class="empty">مفيش حركات</div>'}
     </div>`);
 }
+
 function labelOf(e) {
   if (e.type==='exp') return 'مصروف' + (e.cat?' · '+e.cat:'');
   if (e.type==='adv') return 'سلفة';
@@ -655,100 +522,25 @@ function labelOf(e) {
   if (e.type==='rev') return 'عكس حركة';
   return 'حركة';
 }
+
 function sheetMenu() {
-  const name = S.device ? S.device.name : (S.mode==='admin' ? 'المسؤول' : '');
   openSheet('القائمة', `
     <div class="card" style="padding:12px 14px;margin-bottom:12px">
-      <div class="kv"><span>الاسم</span><b>${esc(name)}</b></div>
-      <div class="kv"><span>الوضع</span><b>${S.mode==='admin'?'مسؤول':'صنايعي'}</b></div>
-      ${S.mode==='worker' ? `<div class="kv"><span>اليومية</span><b>${money(S.rate)}</b></div>` : ''}
+      <div class="kv"><span>الاسم</span><b>${esc(S.device ? S.device.name : '')}</b></div>
+      <div class="kv"><span>اليومية</span><b>${money(S.rate)}</b></div>
     </div>
-    ${S.mode==='worker' ? `<div class="btn ghost" style="margin-bottom:10px" data-act="sheet-details">تفاصيل الحساب والسجل</div>` : ''}
-    ${S.mode==='admin' ? `<div class="btn ghost" style="margin-bottom:10px" data-act="sheet-shop">كود الورشة</div>` : ''}
-    <div class="btn ghost" style="margin-bottom:10px" data-act="switch-role">تبديل الوضع</div>
+    <div class="btn ghost" style="margin-bottom:10px" data-act="sheet-details">تفاصيل الحساب والسجل</div>
     <div class="btn danger" data-act="wipe">مسح بيانات الموبايل</div>
     <div class="hint" style="margin-top:12px">بياناتك محفوظة على الموبايل. لو مسحت التطبيق أو بياناته بتضيع — اللي اترفع على السيرفر بيفضل.</div>`);
-}
-function sheetShop() {
-  const cur = S.shopCode || '';
-  openSheet('كود الورشة', `
-    <div class="hint" style="margin-bottom:10px">كود واحد لكل الصنايعية. الصنايعي بيكتبه مرة واحدة أول ما يسجل اسمه على موبايله. من غيره مفيش حد يقدر يسجل.</div>
-    <div class="card" style="padding:12px 14px;margin-bottom:12px">
-      <div class="kv"><span>الكود الحالي</span><b id="scur">${cur ? esc(cur) : 'مش متحدد'}</b></div>
-    </div>
-    <div class="f"><label>${cur ? 'غيّره لكود جديد' : 'الكود'}</label><input id="scode" inputmode="numeric" placeholder="مثال 4021" autocomplete="off"></div>
-    <div class="btn primary" data-act="save-shop">حفظ</div>
-    <div class="hint" style="margin-top:10px">الكود هنا ظاهر ليك انت بس، تقدر تشوفه أو تغيّره في أي وقت من غير ما تفتكر القديم. لو غيّرته، الصنايعية اللي مسجلين خلاص بيفضلوا زي ما هما.</div>`);
-  if (!DEMO && S.admin) fetch(API + '/api/admin/shop-code', { headers: { authorization: 'Bearer ' + S.admin } })
-    .then(r => r.ok ? r.json() : null)
-    .then(d => { if (d && el('scur')) { S.shopCode = d.code || ''; el('scur').textContent = d.code || 'مش متحدد'; save(); } })
-    .catch(() => {});
-}
-function sheetAddWorker() {
-  openSheet('إضافة صنايعي', `
-    <div class="f"><label>الاسم</label><input id="wname" placeholder="اسم الصنايعي" autocomplete="off"></div>
-    <div class="f"><label>اليومية</label><input id="wrate" inputmode="numeric" placeholder="500"></div>
-    <div class="btn primary" data-act="save-worker">حفظ</div>
-    <div class="hint" style="margin-top:10px">الصنايعي بيسجل بنفس الاسم من موبايله، واليومية دي هي اللي بيتحسب بيها.</div>`);
-}
-function sheetRate(id) {
-  const w = (S.cw || []).find(x => x.id === id) || {};
-  openSheet('تغيير اليومية', `
-    <div class="card" style="padding:12px 14px;margin-bottom:12px">
-      <div class="kv"><span>الصنايعي</span><b>${esc(w.name || '')}</b></div>
-      <div class="kv"><span>اليومية الحالية</span><b>${money(w.rate || 0)}</b></div>
-    </div>
-    <div class="f"><label>اليومية الجديدة</label><input id="nrate" inputmode="numeric" placeholder="0"></div>
-    <div class="hint" style="margin-bottom:12px">الزيادة بتبدأ من النهارده. الأيام اللي فاتت بتفضل بيوميتها القديمة.</div>
-    <div class="btn primary" data-act="save-rate" data-id="${id}">حفظ</div>`);
-}
-
-function doSignup() {
-  const nm = (el('nm').value || '').trim();
-  if (nm.length < 2) return toast('اكتب اسمك');
-  const shop = (el('shop') ? el('shop').value || '' : '').trim();
-  if (DEMO) { S.device = { name: nm, token: 'demo' }; save(); S.mode='worker'; render(); return; }
-  fetch(API + '/api/register', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ name: nm, code: shop }) })
-    .then(async r => { const d = await r.json().catch(()=>({}));
-      if (!r.ok) throw new Error(d.error === 'name_taken' ? 'الاسم ده مستخدم على موبايل تاني — كلّم المسؤول'
-        : d.error === 'code_required' ? 'اكتب كود الورشة'
-        : d.error === 'code_wrong' ? 'كود الورشة غلط'
-        : 'مش عارف أسجل دلوقتي');
-      S.device = { worker_id: d.worker_id, token: d.token, name: d.name }; S.rate = d.rate || 0; save(); render(); })
-    .catch(e => toast(e.message || 'مفيش نت — جرّب تاني'));
-}
-function doAdminEnter() {
-  const code = (el('code').value || '').trim();
-  if (!/^\d{6}$/.test(code)) return toast('٦ أرقام بالظبط');
-  if (DEMO) { S.admin = 'demo'; save(); render(); return; }
-  fetch(API + '/api/admin/login', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ code }) })
-    .then(async r => {
-      if (r.ok) { const d = await r.json(); S.admin = d.token; save(); render(); return; }
-      const d = await r.json().catch(()=>({}));
-      if (d.error === 'no_admin') {
-        const r2 = await fetch(API + '/api/admin/setup', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ code }) });
-        if (r2.ok) { const d2 = await r2.json(); S.admin = d2.token; save(); render(); return; }
-      }
-      toast('الكود غلط');
-    })
-    .catch(() => toast('مفيش نت — جرّب تاني'));
 }
 
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act]');
   if (!t) return;
   const act = t.dataset.act;
-
-  if (act === 'role-worker') { S.mode='worker'; save(); render(); }
-  if (act === 'role-admin') { S.mode='admin'; save(); render(); }
-  if (act === 'role-back') { S.mode=null; S.device=null; S.admin=null; save(); render(); }
-  if (act === 'signup') doSignup();
-  if (act === 'admin-enter') doAdminEnter();
   if (act === 'close') closeSheet();
   if (act === 'menu') sheetMenu();
-  if (act === 'switch-role') { closeSheet(); S.mode = S.mode==='admin' ? 'worker' : 'admin'; V.pid=null; save(); render(); }
   if (act === 'wipe') { if (t.dataset.c === '1') { localStorage.removeItem(KEY); S = load(); closeSheet(); render(); } else { t.dataset.c='1'; t.textContent='متأكد؟ اضغط تاني'; } }
-
   if (act === 'toggle-day') {
     const t2 = iso(); const st = dayState(S.entries, t2);
     addEntry({ type:'day', day:t2, hour: st === 'present' ? 0 : 8 });
@@ -763,10 +555,6 @@ document.addEventListener('click', (e) => {
   if (act === 'sheet-note') sheetNote();
   if (act === 'sheet-settle') sheetSettle();
   if (act === 'sheet-details') sheetDetails();
-  if (act === 'sheet-shop') sheetShop();
-  if (act === 'sheet-add-worker') sheetAddWorker();
-  if (act === 'sheet-rate') sheetRate(t.dataset.id);
-
   if (act === 'pick-cat') { const box = el('chips'); [...box.children].forEach(c=>c.classList.remove('on')); t.classList.add('on'); }
   if (act === 'add-cat') {
     const name = prompt('اسم الخانة الجديدة'); if (!name) return;
@@ -808,47 +596,17 @@ document.addEventListener('click', (e) => {
     if (!a.owed && !a.taken) return toast('مفيش حاجة تتصفى');
     addEntry({ type:'set', amount: a.owed }); closeSheet(); render(); toast('اتعملت التصفية');
   }
-  if (act === 'save-shop') {
-    const code = (el('scode').value || '').trim();
-    if (!/^\d{4,6}$/.test(code)) return toast('٤ لـ ٦ أرقام');
-    if (DEMO) { S.shopCode = code; save(); toast('اتحفظ'); closeSheet(); return; }
-    fetch(API + '/api/admin/set-shop-code', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+S.admin}, body: JSON.stringify({ code }) })
-      .then(async r => { if (!r.ok) throw new Error('مش عارف أحفظ'); const d = await r.json().catch(()=>({})); S.shopCode = d.code || code; save(); closeSheet(); toast('كود الورشة اتحفظ'); })
-      .catch(e => toast(e.message));
-  }
-  if (act === 'save-worker') {
-    const nm = (el('wname').value||'').trim(); const rt = Number((el('wrate').value||'').replace(/[^\d.]/g,''));
-    if (nm.length < 2) return toast('اكتب الاسم');
-    if (!rt) return toast('اكتب اليومية');
-    if (DEMO) { S.cw = (S.cw||[]).concat([{ id:'d'+Math.random().toString(16).slice(2,8), name:nm, rate:rt, owed:0, taken:0, work_days:0 }]); save(); closeSheet(); adminList(); return; }
-    fetch(API + '/api/admin/add-worker', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+S.admin}, body: JSON.stringify({ name: nm, rate: rt }) })
-      .then(async r => { if (r.ok) { S.cw = null; save(); closeSheet(); loadAdminList(); } else { const d = await r.json().catch(()=>({})); toast(d.error==='name_taken'?'الاسم موجود':'مش عارف أضيف'); } })
-      .catch(()=>toast('مفيش نت'));
-  }
-  if (act === 'save-rate') {
-    const id = t.dataset.id; const rt = Number((el('nrate').value||'').replace(/[^\d.]/g,''));
-    if (!rt) return toast('اكتب اليومية');
-    if (DEMO) { closeSheet(); toast('اتحفظت'); return; }
-    fetch(API + '/api/admin/set-rate', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+S.admin}, body: JSON.stringify({ worker_id: id, rate: rt, day: iso() }) })
-      .then(async r => { if (r.ok) { S.cw = null; S.cp[id] = null; save(); closeSheet(); loadAdminList(); toast('اتحفظت اليومية'); } else toast('مش عارف أحفظ'); })
-      .catch(()=>toast('مفيش نت'));
-  }
   if (act === 'rev') {
     if (t.dataset.c === '1') { reverseEntry(t.dataset.id); closeSheet(); render(); }
     else { t.dataset.c='1'; t.textContent='متأكد؟'; }
   }
-  if (act === 'open-person') { V.pid = t.dataset.id; V.tab='hist'; render(); }
-  if (act === 'back-list') { V.pid = null; render(); }
-  if (act === 'tab') { V.tab = t.dataset.tab; render(); }
-  if (act === 'refresh') loadAdminList();
-  if (act === 'refresh-person') loadPerson(t.dataset.id);
 });
+
 
 window.addEventListener('online', () => { sync(); paintPill(); refreshMe(); });
 window.addEventListener('offline', () => paintPill());
 setInterval(() => { sync(); paintPill(); refreshMe(); }, 20000);
 
-/* demo seed */
 if (DEMO) {
   if (!localStorage.getItem(KEY + '-seeded')) {
     const day = (n) => { const d = new Date(); d.setDate(d.getDate()-n); return iso(d); };
@@ -859,35 +617,25 @@ if (DEMO) {
     push({ type:'day', day:day(3), hour:0, ts: ts(3,0) });
     push({ type:'adv', day:day(6), amount:350, src:'contractor', ts: ts(6,2) });
     push({ type:'adv', day:day(2), amount:100, src:'contractor', ts: ts(2,3) });
-    push({ type:'exp', day:day(6), amount:35, cat:'فطار وغداء', src:'contractor', ts: ts(6,3) });
+    push({ type:'exp', day:day(6), amount:35, cat:'فطار', src:'contractor', ts: ts(6,3) });
     push({ type:'exp', day:day(1), amount:25, cat:'مواصلات', src:'contractor', ts: ts(1,3) });
     push({ type:'exp', day:day(0), amount:20, cat:'مواصلات', src:'own', ts: ts(0,2) });
     push({ type:'ot', day:day(1), hour:2, ts: ts(1,1) });
     push({ type:'note', day:day(0), note:'استلمت شقة الدور التالت. الصالة خلصت، فاضل الأوض والتشطيب.', ts: ts(0,3) });
     push({ type:'note', day:day(4), note:'المقاول وعد يصرف الباقي يوم الخميس.', ts: ts(4,2) });
-    S.entries = E; S.start = day(6); S.mode = 'worker'; S.rate = 500;
+    S.entries = E; S.start = day(6); S.rate = 500;
     S.device = { name: 'أحمد سعيد', token: 'demo', worker_id: 'demo' };
-    S.cw = [
-      { id:'w1', name:'أحمد سعيد', rate:500, owed:2445, taken:505, work_days:6 },
-      { id:'w2', name:'محمود عبد الله', rate:450, owed:6900, taken:1200, work_days:18 },
-      { id:'w3', name:'سيد إبراهيم', rate:400, owed:3280, taken:320, work_days:9 },
-      { id:'w4', name:'كريم فتحي', rate:400, owed:1600, taken:0, work_days:4 },
-      { id:'w5', name:'مصطفى حسن', rate:500, owed:5880, taken:1200, work_days:14 },
-      { id:'w6', name:'خالد عبد الله', rate:450, owed:3840, taken:1110, work_days:11 }
-    ];
-    const mk = (f) => ({ entries: E.map(x=>Object.assign({},x,{id:uid()})), rates: [{ day: day(20), rate: f }], rate: f });
-    S.cp = { w1: mk(500), w2: mk(450), w3: mk(400), w4: mk(400), w5: mk(500), w6: mk(450) };
-    S.cw.forEach(w => { const d = S.cp[w.id]; const a = acct(d.entries, d.rate, d.rates); w.owed = a.owed; w.loans = a.loans; w.taken = a.loans; w.own = a.own; w.work = a.work; w.work_days = a.days; w.rate = d.rate; });
     save(); localStorage.setItem(KEY + '-seeded','1');
   }
   S = load();
-  const P = new URLSearchParams(location.search);
-  if (P.get('screen') === 'admin') { S.mode = 'admin'; S.admin = 'demo'; }
-  if (P.get('screen') === 'person') { S.mode = 'admin'; S.admin = 'demo'; V.pid = 'w1'; V.tab = P.get('tab') || 'hist'; }
 }
 
 render();
-if (DEMO) { const P2=new URLSearchParams(location.search); const sh=P2.get('sheet'); if (sh==='note') sheetNote(); if (sh==='exp') sheetExpense(); if (sh==='settle') sheetSettle(); if (sh==='adv') sheetAdv(); if (sh==='add') sheetAddWorker(); }
+if (DEMO) { const P2=new URLSearchParams(location.search); const sh=P2.get('sheet'); if (sh==='note') sheetNote(); if (sh==='exp') sheetExpense(); if (sh==='settle') sheetSettle(); if (sh==='adv') sheetAdv(); }
+
+render();
+pull();
+refreshMe();
 
 </script>
 </body>

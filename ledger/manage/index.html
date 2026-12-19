@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1e38">
+<title>دفتر شغل</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --navy:#0f1e38; --navy2:#16294a; --gold:#e6b455; --gold2:#f3c973;
+  --cream:#f6f1e5; --card:#ffffff; --ink:#12213a; --muted:#7d8695;
+  --line:#e8e1d1; --green:#1f7a5a; --red:#b3402f;
+}
+html,body{height:100%}
+body{
+  background:var(--cream); color:var(--ink);
+  font-family:"Noto Sans Arabic","Noto Kufi Arabic","Segoe UI",system-ui,sans-serif;
+  font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  overscroll-behavior-y:contain;
+}
+#app{min-height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;background:var(--cream)}
+.hidden{display:none!important}
+
+/* header */
+.hd{background:var(--navy);color:#fff;padding:16px 18px 18px;position:relative;overflow:hidden}
+.hd:before{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(115deg,rgba(230,180,85,.10) 0 2px,transparent 2px 26px);opacity:.7}
+.hd:after{content:"";position:absolute;left:-40px;top:-60px;width:180px;height:180px;border-radius:50%;
+  background:radial-gradient(circle,rgba(230,180,85,.18),transparent 70%)}
+.hd>*{position:relative;z-index:1}
+.hd-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hd h1{font-size:20px;font-weight:800;color:var(--gold2);letter-spacing:.2px}
+.hd .sub{font-size:11.5px;color:#c9d2e0;margin-top:1px}
+.menu-btn{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;cursor:pointer;flex:none}
+.back-btn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;
+  justify-content:center;color:#fff;font-size:18px;cursor:pointer;flex:none}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--gold);color:var(--navy);display:flex;align-items:center;
+  justify-content:center;font-weight:800;font-size:17px;flex:none;border:2px solid rgba(255,255,255,.35)}
+.avatar.sm{width:34px;height:34px;font-size:14px;border-width:1px}
+
+/* body */
+.body{padding:14px 14px 0;display:flex;flex-direction:column;gap:10px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.date-card{display:flex;align-items:center;justify-content:space-between;padding:13px 16px}
+.date-card .d{font-size:16.5px;font-weight:800}
+.cal{width:26px;height:26px;border:2px solid var(--navy);border-radius:7px;position:relative;flex:none;opacity:.85}
+.cal:before{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:var(--navy)}
+.cal:after{content:"";position:absolute;left:7px;right:7px;bottom:4px;height:6px;border:2px solid var(--navy);border-radius:2px}
+.row2{display:flex;gap:10px}
+.tile{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 13px;cursor:pointer;min-height:68px;
+  display:flex;flex-direction:column;justify-content:center;gap:3px;position:relative;overflow:hidden}
+.tile .k{font-size:11.5px;color:var(--muted)}
+.tile.slim{min-height:0;flex-direction:row;align-items:center;justify-content:space-between;padding:13px 14px;gap:8px}
+.tile .v{font-size:16px;font-weight:800;letter-spacing:.2px}
+.tile .v.ok{color:var(--green)}
+.tile .v.no{color:var(--red)}
+.tile.tap:active{transform:scale(.985)}
+.tile.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.tile.navy .k{color:#b9c4d6}
+.tile.navy .v{color:#fff}
+.tile.gold{background:linear-gradient(180deg,#f7d999,#eec377);border-color:#e3b45f;color:#3b2a08}
+.tile.gold .k{color:#7a5a17}
+.ico{position:absolute;left:11px;top:11px;opacity:.85}
+.ico svg{width:19px;height:19px;display:block}
+.offline{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#5f6b7d;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:8px 12px}
+.offline .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+.offline.off .dot{background:var(--gold)}
+.tot{display:flex;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 4px}
+.tot>div{flex:1;text-align:center;border-left:1px solid #f1ece0}
+.tot>div:last-child{border-left:0}
+.tot .k{font-size:10.5px;color:var(--muted)}
+.tot .v{font-size:15.5px;font-weight:800;margin-top:3px}
+.actions{display:flex;gap:10px;padding:10px 14px 16px;margin-top:auto;background:var(--cream)}
+.btn{flex:1;text-align:center;padding:14px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;border:1px solid transparent}
+.btn.primary{background:linear-gradient(180deg,#f7d999,#e6b455);color:#3b2a08;border-color:#dcae57}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.ghost{background:#fff;color:var(--navy);border-color:var(--line)}
+.btn.danger{background:#fff;color:var(--red);border-color:#e7cfc9}
+.btn:active{opacity:.9}
+
+/* admin list */
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.search input{border:0;outline:0;flex:1;font:inherit;background:transparent;color:var(--ink)}
+.search input::placeholder{color:#a9b0bb}
+.names{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.name{display:flex;align-items:center;gap:11px;padding:12px 14px;border-top:1px solid #f1ece0;cursor:pointer}
+.name:first-child{border-top:0}
+.name .nm{flex:1;font-size:15.5px;font-weight:700}
+.name .meta{font-size:11.5px;color:#8b93a1;margin-top:3px;font-weight:600}
+.name .amt{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--green)}
+.name .amt.z{color:#b3b8c1}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:13.5px}
+
+/* tabs */
+.tabs{display:flex;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.tabs div{flex:1;text-align:center;padding:9px 0;border-radius:10px;font-size:13.5px;font-weight:700;color:#7d8695;cursor:pointer}
+.tabs .on{background:var(--navy);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th{font-weight:700;color:#8b93a1;font-size:10.5px;text-align:center;padding:9px 4px;background:#faf7f0;border-bottom:1px solid #f0ebdf}
+td{text-align:center;padding:9px 4px;border-bottom:1px solid #f5f1e8;font-variant-numeric:tabular-nums}
+td.n{font-weight:800}
+td.x{color:#c3c8d0}
+.cross{display:inline-block;width:11px;height:11px;position:relative;vertical-align:-1px}
+.cross:before,.cross:after{content:"";position:absolute;left:0;top:5px;width:11px;height:2px;background:#c3c8d0;border-radius:2px}
+.cross:before{transform:rotate(45deg)}
+.cross:after{transform:rotate(-45deg)}
+td.n,td.num{direction:ltr}
+.list{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid #f3eee3;font-size:14px}
+.it:first-child{border-top:0}
+.it .l{flex:1}
+.it .l b{font-weight:800}
+.it .tag{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.it .r{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.it .rev{font-size:11.5px;color:var(--red);border:1px solid #eccfc9;border-radius:9px;padding:5px 9px;cursor:pointer;background:#fff}
+.note{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.note .d{font-size:11px;color:#a3aab5;margin-bottom:5px}
+.note .t{font-size:14.5px;line-height:1.65}
+.addline{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;border:1px dashed #d9d2c2;
+  border-radius:14px;padding:12px;color:var(--navy);font-weight:800;font-size:14px;cursor:pointer}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#f0ebdf;color:#6b6250}
+.pill.g{background:#e6f2ec;color:#1f7a5a}
+.pill.y{background:#fbf0d6;color:#7a5a17}
+
+/* sheets */
+#sheetWrap{position:fixed;inset:0;background:rgba(15,30,56,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{width:100%;max-width:520px;background:var(--cream);border-radius:22px 22px 0 0;max-height:92vh;display:flex;flex-direction:column;
+  animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(14px);opacity:.6}to{transform:translateY(0);opacity:1}}
+.sheet-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;border-bottom:1px solid #ece6d8}
+.sheet-hd h2{font-size:16px;font-weight:800}
+.sheet-hd .x{width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid var(--line);display:flex;align-items:center;
+  justify-content:center;font-size:16px;color:#6b7280;cursor:pointer}
+.sheet-bd{padding:14px 16px 20px;overflow:auto}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:12.5px;color:#7d8695;margin-bottom:6px;font-weight:700}
+.f input,.f textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px 14px;font:inherit;
+  color:var(--ink);outline:0}
+.f input:focus,.f textarea:focus{border-color:var(--gold)}
+.f textarea{min-height:180px;resize:vertical;line-height:1.7}
+.seg{display:flex;background:#f0ebdf;border-radius:12px;padding:4px;gap:4px}
+.seg div{flex:1;text-align:center;padding:10px 0;border-radius:9px;font-size:13.5px;font-weight:700;color:#7a7361;cursor:pointer}
+.seg .on{background:var(--navy);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chip.add{border-style:dashed;color:var(--navy)}
+.big-num{font-size:15px}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid #f0ebdf;font-size:14px}
+.kv:first-child{border-top:0}
+.kv b{font-variant-numeric:tabular-nums}
+.hint{font-size:11.5px;color:#8b93a1;line-height:1.7}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;background:var(--navy);color:#fff;padding:11px 18px;
+  border-radius:12px;font-size:13.5px;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+.toast.on{opacity:1}
+.badge{position:fixed;top:0;left:0;right:0;text-align:center;border-radius:0;padding:2px 0;font-size:10px;background:#b3402f;color:#fff;font-size:10.5px;
+  padding:3px 10px;border-radius:999px;z-index:90}
+.role{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:26px 20px;background:var(--navy);
+  color:#fff;gap:14px}
+.role h1{color:var(--gold2);font-size:24px;font-weight:800}
+.role p{color:#c9d2e0;font-size:13.5px;line-height:1.8}
+.role .btn{flex:none;padding:18px}
+.role .btn+.btn{margin-top:12px}
+.role .btn.light{background:#fff;color:var(--navy)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheetWrap" class="hidden"><div class="sheet"><div class="sheet-hd"><h2 id="sheetTitle"></h2><div class="x" data-act="close">✕</div></div><div class="sheet-bd" id="sheetBody"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const API = new URLSearchParams(location.search).get('api') || 'https://daftar-shoghl-api.media-trendd.workers.dev';
+const DEMO = new URLSearchParams(location.search).has('demo');
+const KEY = 'daftar-shoghl-v7' + (DEMO ? '-demo' : '');
+const AR_D = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const AR_M = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const DEF_CATS = ['فطار','غداء','سكر','شاي','مواصلات'];
+
+let S = load();
+let V = { tab: 'hist', pid: null, q: '' };
+let syncing = false;
+
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = (n) => { n = Math.round(Number(n) || 0); return (n < 0 ? '-' + Math.abs(n).toLocaleString('en-US') : n.toLocaleString('en-US')); };
+const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fmtDay = (s) => { const [y,m,d] = s.split('-').map(Number); const dt = new Date(y, m-1, d); return `${AR_D[dt.getDay()]} ${d} ${AR_M[m-1]} ${y}`; };
+const shortDay = (s) => { const p = s.split('-'); return `${p[2]}/${p[1]}`; };
+const uid = () => { const b = crypto.getRandomValues(new Uint8Array(12)); return Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join(''); };
+
+function load() {
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
+  s.entries = s.entries || []; s.cats = s.cats || DEF_CATS.slice();
+  s.start = s.start || null; s.device = s.device || null; s.admin = s.admin || null;
+  s.mode = s.mode || null; s.cw = s.cw || null; s.cp = s.cp || {}; s.rate = s.rate || 0;
+  return s;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function toast(msg) { const t = el('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('on'), 2200); }
+
+function addEntry(e) {
+  const entry = Object.assign({ id: uid(), type: e.type, day: e.day || iso(), amount: Number(e.amount)||0,
+    hour: e.hour == null ? null : Number(e.hour), cat: e.cat || null, note: e.note || null,
+    rev_of: e.rev_of || null, src: null, from_who: null, ts: Date.now(), pending: true }, e);
+  S.entries.push(entry);
+  if (!S.start) S.start = entry.day;
+  save(); sync(); return entry;
+}
+function reverseEntry(id) {
+  const orig = S.entries.find(x => x.id === id);
+  if (!orig) return;
+  addEntry({ type: 'rev', rev_of: id, amount: 0, day: orig.day, hour: orig.hour, src: orig.src, cat: orig.cat, from_who: orig.from_who });
+  toast('اتلغت — الأصل باقي في السجل');
+}
+
+function scopeOf(entries) {
+  const sets = entries.filter(e => e.type === 'set').sort((a,b)=>a.ts-b.ts);
+  const from = sets.length ? sets[sets.length-1].ts : 0;
+  const sc = entries.filter(e => e.ts > from);
+  const revoked = new Set(sc.filter(e => e.type === 'rev' && e.rev_of).map(e => e.rev_of));
+  return { on: sc.filter(e => e.type !== 'rev' && !revoked.has(e.id)), revoked, sc };
+}
+
+/* الحساب: أيام × اليومية + الإضافي − اللي خده (سلف + مصروف) */
+function acct(entries, rate, rates) {
+  const { on } = scopeOf(entries);
+  const rateFor = (day) => {
+    let r = Number(rate) || 0;
+    (rates || []).slice().sort((a,b)=> a.day < b.day ? -1 : 1).forEach(x => { if (x.day <= day) r = Number(x.rate) || 0; });
+    return r;
+  };
+  let days = 0, wage = 0, extras = 0, loans = 0, own = 0, work = 0, otHours = 0;
+  on.forEach(e => {
+    if (e.type === 'day' && Number(e.hour) > 0) { days++; wage += rateFor(e.day); }
+    if (e.type === 'ot') {
+      const h = Number(e.hour) || 0; otHours += h;
+      extras += Number(e.amount) > 0 ? Number(e.amount) : h * rateFor(e.day) / 8;
+    }
+    const amt = Number(e.amount) || 0;
+    if (e.type === 'exp') { if (e.src === 'own') own += amt; else work += amt; }
+    if (e.type === 'adv') loans += amt;
+    if (e.type === 'cus') work += amt;
+  });
+  const owed = Math.round(wage + extras + own - loans);
+  return { days, wage: Math.round(wage), extras: Math.round(extras), loans: Math.round(loans), taken: Math.round(loans),
+    own: Math.round(own), work: Math.round(work), expenses: Math.round(work), adv: Math.round(loans), otHours, owed, rate: Number(rate)||0 };
+}
+
+function dayState(entries, day) {
+  const rev = new Set(entries.filter(e=>e.type==='rev'&&e.rev_of).map(e=>e.rev_of));
+  const d = entries.filter(e=>e.type==='day'&&e.day===day&&!rev.has(e.id)).sort((a,b)=>b.ts-a.ts)[0];
+  if (!d) return null;
+  return Number(d.hour) > 0 ? 'present' : 'absent';
+}
+
+function pendingCount() { return S.entries.filter(e=>e.pending).length; }
+async function sync() {
+  if (DEMO || !S.device || syncing) return;
+  const pend = S.entries.filter(e=>e.pending);
+  if (!pend.length) return;
+  syncing = true;
+  try {
+    const r = await fetch(API + '/api/sync', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + S.device.token },
+      body: JSON.stringify({ entries: pend.map(({pending, ...e}) => e) })
+    });
+    if (r.ok) {
+      const ids = new Set(pend.map(e=>e.id));
+      S.entries.forEach(e=>{ if (ids.has(e.id)) e.pending = false; });
+      save();
+    }
+  } catch (e) {}
+  syncing = false;
+  paintPill();
+  if (pendingCount() > 0 && navigator.onLine) setTimeout(sync, 1500);
+}
+function paintPill() {
+  const p = el('pill'); if (!p) return;
+  const n = pendingCount(); const online = navigator.onLine;
+  if (!online || n > 0) {
+    p.className = 'offline off';
+    p.innerHTML = '<span class="dot"></span>محفوظ على الموبايل — هيرفع لوحده أول ما النت يرجع';
+  } else {
+    p.className = 'offline';
+    p.innerHTML = '<span class="dot"></span>محفوظ على الموبايل ومرفوع على السيرفر';
+  }
+}
+async function refreshMe() {
+  if (DEMO || !S.device) return;
+  try {
+    const r = await fetch(API + '/api/me', { headers: { authorization: 'Bearer ' + S.device.token } });
+    if (r.ok) { const d = await r.json(); S.rate = d.rate || 0; save(); }
+  } catch (e) {}
+}
+
+const IC = {
+  bag: '<svg viewBox="0 0 24 24" fill="none" stroke="#e6b455" stroke-width="1.8"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="#e6b455" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" fill="none" stroke="#e6b455" stroke-width="1.8"><path d="M3 12l4-3 4 2 4-2 6 4-4 4-4-2-4 2-4-3z"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="#e6b455" stroke-width="1.8"><path d="M4 20l4-1 9-9-3-3-9 9-1 4z"/><path d="M14 6l3 3"/></svg>'
+};
+
+
+function openSheet(title, html) { el('sheetTitle').textContent = title; el('sheetBody').innerHTML = html; el('sheetWrap').classList.remove('hidden'); }
+function closeSheet() { el('sheetWrap').classList.add('hidden'); }
+
+function render() {
+  S.mode = 'admin';
+  if (DEMO && !document.querySelector('.badge')) { const d=document.createElement('div'); d.className='badge'; d.textContent='عرض تجريبي — أسماء وأرقام مثال'; document.body.appendChild(d); document.body.style.paddingTop='16px'; }
+  if (!S.admin) return adminAuth();
+  return V.pid ? personScreen(V.pid) : adminList();
+}
+
+function adminAuth() {
+  el('app').innerHTML = `
+  <div class="role">
+    <h1>كود المسؤول</h1>
+    <p>أول مرة تحط كود من ٦ أرقام بنفسك، والموبايل ده بيفتكره بعد كده. الكود بيتخزن مشفّر على السيرفر، والصنايعية مش بيشوفوا الشاشة دي.</p>
+    <div class="f" style="margin-top:6px"><input id="code" inputmode="numeric" maxlength="6" placeholder="٦ أرقام" autocomplete="off"></div>
+    <div class="btn primary" data-act="admin-enter">دخول</div>
+    <div class="hint" style="color:#9fb0c6;text-align:center" data-act="role-back">رجوع</div>
+  </div>`;
+}
+
+function adminList() {
+  const list = S.cw || [];
+  const q = V.q.trim();
+  const shown = q ? list.filter(w => w.name.indexOf(q) >= 0) : list;
+  el('app').innerHTML = `
+  <div class="hd"><div class="hd-row">
+    <div><h1>دفتر شغل</h1><div class="sub">إدارة الحسابات</div></div>
+    <div class="menu-btn" data-act="menu">☰</div>
+  </div></div>
+  <div class="body">
+    <div class="card" style="padding:11px 14px;display:flex;align-items:center;justify-content:space-between">
+      <div><div class="k" style="font-size:11.5px;color:#8b93a1">مصاريف الشغل على المقاول</div>
+        <div style="font-size:16px;font-weight:800;margin-top:2px">${money((list||[]).reduce((s,w)=>s+(w.work||0),0))}</div></div>
+      <div style="text-align:left"><div style="font-size:11.5px;color:#8b93a1">عدد الصنايعية</div>
+        <div style="font-size:16px;font-weight:800;margin-top:2px">${(list||[]).length}</div></div>
+    </div>
+    <div class="search"><input id="q" value="${esc(V.q)}" placeholder="ابحث عن اسم الصنايعي…" autocomplete="off"></div>
+    <div class="names">
+      ${shown.length ? shown.map(w => `
+        <div class="name" data-act="open-person" data-id="${w.id}">
+          <div class="avatar sm">${esc(w.name.trim().charAt(0))}</div>
+          <div class="nm">${esc(w.name)}
+            <div class="meta">${w.work_days || 0} يوم · له ${money(w.owed || 0)} · خد ${money(w.loans || 0)}</div>
+          </div>
+          <div class="amt ${w.owed ? '' : 'z'}">${money(w.owed || 0)}</div>
+          <div style="color:#c3c8d0;font-size:15px">‹</div>
+        </div>`).join('') : `<div class="empty">${S.cw ? 'مفيش أسماء' : 'بيحمّل…'}</div>`}
+    </div>
+    <div class="addline" data-act="sheet-add-worker">+ إضافة صنايعي</div>
+  </div>
+  <div class="actions"><div class="btn ghost" data-act="refresh">تحديث الأسماء</div></div>`;
+  const qi = el('q');
+  if (qi) qi.oninput = (e) => {
+    V.q = e.target.value;
+    const pos = e.target.selectionStart;
+    adminList();
+    const n = el('q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} }
+  };
+  if (!S.cw) loadAdminList();
+}
+
+async function loadAdminList() {
+  if (DEMO) { S.cw = S.cw || []; return; }
+  try {
+    const r = await fetch(API + '/api/admin/workers', { headers: { authorization: 'Bearer ' + S.admin } });
+    if (r.ok) {
+      S.cw = (await r.json()).workers || []; save();
+      if (S.mode === 'admin' && !V.pid) adminList();
+    } else if (r.status === 401) { S.admin = null; save(); render(); }
+  } catch (e) { toast('مفيش نت — بنعرض آخر حاجة محفوظة'); }
+}
+
+function personScreen(id) {
+  const w = (S.cw || []).find(x => x.id === id) || { name: '…', id: id, rate: 0 };
+  const data = S.cp[id] || null;
+  const entries = data ? data.entries : [];
+  const rates = data ? (data.rates || []) : [];
+  const rate = (data && data.rate) || w.rate || 0;
+  const a = acct(entries, rate, rates);
+  const tab = V.tab;
+  el('app').innerHTML = `
+  <div class="hd"><div class="hd-row">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="back-btn" data-act="back-list">›</div>
+      <div><h1>${esc(w.name)}</h1><div class="sub">اليومية ${money(rate)}</div></div>
+    </div>
+    <div class="avatar">${esc(w.name.trim().charAt(0))}</div>
+  </div></div>
+  <div class="body">
+    <div class="tot">
+      <div><div class="k">أيام الشغل</div><div class="v">${a.days}</div></div>
+      <div><div class="k">الإضافي</div><div class="v">${a.otHours}</div></div>
+      <div><div class="k">السلف</div><div class="v">${money(a.loans)}</div></div>
+      <div><div class="k">المستحق</div><div class="v">${money(a.owed)}</div></div>
+    </div>
+    <div class="tabs">
+      <div class="${tab==='hist'?'on':''}" data-act="tab" data-tab="hist">التاريخ</div>
+      <div class="${tab==='notes'?'on':''}" data-act="tab" data-tab="notes">الملاحظات</div>
+      <div class="${tab==='det'?'on':''}" data-act="tab" data-tab="det">التفاصيل</div>
+    </div>
+    ${tab==='hist' ? histTab(entries, rate, rates) : tab==='notes' ? notesTab(entries) : detTab(entries, a, id, rate, rates)}
+  </div>
+  <div class="actions">
+    <div class="btn ghost" data-act="sheet-link" data-id="${id}">لينك الصنايعي</div>
+    <div class="btn ghost" data-act="sheet-rate" data-id="${id}">تغيير اليومية</div>
+    <div class="btn navy" data-act="refresh-person" data-id="${id}">تحديث</div>
+  </div>`;
+  if (!data) loadPerson(id);
+}
+
+function histTab(entries, rate, rates) {
+  const { on } = scopeOf(entries);
+  const rateFor = (day) => { let r = Number(rate)||0; (rates||[]).forEach(x => { if (x.day <= day) r = Number(x.rate)||0; }); return r; };
+  const days = [...new Set(entries.filter(e=>e.type==='day').map(e=>e.day))].sort().reverse();
+  if (!days.length) return `<div class="empty">مفيش أيام مسجلة</div>`;
+  const rows = days.map(d => {
+    const st = dayState(entries, d);
+    const de = on.filter(e=>e.day===d);
+    const ot = de.filter(e=>e.type==='ot').reduce((a,e)=>a+(e.hour||0),0);
+    const exp = de.filter(e=>e.type==='exp' && e.src!=='own').reduce((a,e)=>a+e.amount,0);
+    const took = de.filter(e=>e.type==='adv' && e.src!=='own').reduce((a,e)=>a+e.amount,0);
+    if (st === 'absent') return `<tr><td class="x">${shortDay(d)}</td><td><span class="cross"></span></td><td class="x">—</td><td class="x">—</td><td class="x">—</td></tr>`;
+    const own = de.filter(e=>['exp','adv'].includes(e.type) && e.src==='own').reduce((a,e)=>a+e.amount,0);
+    const net = rateFor(d) + (ot * rateFor(d) / 8) + own - took;
+    return `<tr><td>${shortDay(d)}</td><td>✓</td><td>${ot||'—'}</td><td>${exp?money(exp):'—'}</td><td class="n">${net?money(net):'—'}</td></tr>`;
+  }).join('');
+  return `<table><tr><th>التاريخ</th><th>حاضر</th><th>إضافي</th><th>مصاريف الشغل</th><th>الصافي</th></tr>${rows}</table>`;
+}
+
+function notesTab(entries) {
+  const { on } = scopeOf(entries);
+  const notes = on.filter(e=>e.type==='note').sort((a,b)=>b.ts-a.ts);
+  return `${notes.length ? notes.map(n=>`<div class="note"><div class="d">${fmtDay(n.day)}</div><div class="t">${esc(n.note)}</div></div>`).join('') : `<div class="empty">مفيش ملاحظات</div>`}
+  <div class="hint" style="text-align:center;margin-top:10px">الملاحظات بيكتبها الصنايعي من موبايله.</div>`;
+}
+
+function detTab(entries, a, id, rate, rates) {
+  const { on } = scopeOf(entries);
+  const rows = on.filter(e=>['exp','adv','cus','ot','set'].includes(e.type)).sort((a,b)=>b.ts-a.ts);
+  const hist = (rates || []).slice().sort((x,y)=> x.day < y.day ? 1 : -1);
+  return `
+  <div class="card" style="padding:12px 14px">
+    <div class="kv"><span>اليومية الحالية</span><b>${money(rate)}</b></div>
+    <div class="kv"><span>أيام الشغل × اليومية</span><b>${money(a.wage)}</b></div>
+    <div class="kv"><span>الإضافي</span><b>${money(a.extras)}</b></div>
+    <div class="kv"><span>السلف (بتتخصم)</span><b>${money(a.loans)}</b></div>
+    <div class="kv"><span>دفع من جيبه (بيتزود)</span><b>${money(a.own)}</b></div>
+    <div class="kv"><span>المستحق له</span><b>${money(a.owed)}</b></div>
+    <div class="kv"><span>مصاريف الشغل على المقاول</span><b>${money(a.work)}</b></div>
+  </div>
+  ${hist.length ? `<div class="hint" style="margin:10px 2px">اليومية اتغيرت: ${hist.map(h=>`${shortDay(h.day)} → ${money(h.rate)}`).join(' · ')}</div>` : ''}
+  <div class="list" style="margin-top:10px">${rows.length ? rows.map(rowHTML).join('') : '<div class="empty">مفيش حركات</div>'}</div>`;
+}
+
+async function loadPerson(id) {
+  if (DEMO) return;
+  try {
+    const r = await fetch(API + '/api/admin/worker?id=' + encodeURIComponent(id), { headers: { authorization: 'Bearer ' + S.admin } });
+    if (r.ok) {
+      const d = await r.json();
+      S.cp[id] = { entries: d.entries || [], rates: d.rates || [], rate: (d.worker && d.worker.rate) || 0 }; save();
+      if (V.pid === id) personScreen(id);
+    }
+  } catch (e) { toast('مفيش نت — بنعرض آخر حاجة محفوظة'); }
+}
+
+const BASE_LINK = 'https://media-trend.github.io/apps/ledger/';
+function linkFor(token) { return BASE_LINK + '#k=' + token; }
+function sheetLink(name, token) {
+  if (!token) { toast('مفيش لينك للصنايعي ده'); return; }
+  const url = linkFor(token);
+  S._link = url; save();
+  openSheet('لينك ' + name, `
+    <div class="hint" style="margin-bottom:10px">ابعت اللينك ده للصنايعي على الواتس. بيفتح على حسابه هو بس، ومحدش يشوف غيره.</div>
+    <div class="card" style="padding:12px 14px;margin-bottom:12px;word-break:break-all;font-size:12.5px;direction:ltr;text-align:left" id="lnk">${esc(url)}</div>
+    <div class="btn primary" data-act="copy-link">انسخ اللينك</div>
+    <div class="hint" style="margin-top:10px">لو ضاع منه، افتح الشاشة دي تاني وابعتهوله.</div>`);
+}
+
+
+function sheetMenu() {
+  openSheet('القائمة', `
+    <div class="card" style="padding:12px 14px;margin-bottom:12px">
+      <div class="kv"><span>الوضع</span><b>مسؤول</b></div>
+    </div>
+    <div class="btn ghost" style="margin-bottom:10px" data-act="sheet-shop">كود الورشة</div>
+    <div class="btn danger" data-act="wipe">مسح بيانات الموبايل</div>
+    <div class="hint" style="margin-top:12px">الصفحة دي ليك لوحدك. متبعتهاش لحد.</div>`);
+}
+
+function sheetShop() {
+  const cur = S.shopCode || '';
+  openSheet('كود الورشة', `
+    <div class="hint" style="margin-bottom:10px">كود واحد لكل الصنايعية. الصنايعي بيكتبه مرة واحدة أول ما يسجل اسمه على موبايله. من غيره مفيش حد يقدر يسجل.</div>
+    <div class="card" style="padding:12px 14px;margin-bottom:12px">
+      <div class="kv"><span>الكود الحالي</span><b id="scur">${cur ? esc(cur) : 'مش متحدد'}</b></div>
+    </div>
+    <div class="f"><label>${cur ? 'غيّره لكود جديد' : 'الكود'}</label><input id="scode" inputmode="numeric" placeholder="مثال 4021" autocomplete="off"></div>
+    <div class="btn primary" data-act="save-shop">حفظ</div>
+    <div class="hint" style="margin-top:10px">الكود هنا ظاهر ليك انت بس، تقدر تشوفه أو تغيّره في أي وقت من غير ما تفتكر القديم. لو غيّرته، الصنايعية اللي مسجلين خلاص بيفضلوا زي ما هما.</div>`);
+  if (!DEMO && S.admin) fetch(API + '/api/admin/shop-code', { headers: { authorization: 'Bearer ' + S.admin } })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d && el('scur')) { S.shopCode = d.code || ''; el('scur').textContent = d.code || 'مش متحدد'; save(); } })
+    .catch(() => {});
+}
+
+function sheetAddWorker() {
+  openSheet('إضافة صنايعي', `
+    <div class="f"><label>الاسم</label><input id="wname" placeholder="اسم الصنايعي" autocomplete="off"></div>
+    <div class="f"><label>اليومية</label><input id="wrate" inputmode="numeric" placeholder="500"></div>
+    <div class="btn primary" data-act="save-worker">حفظ</div>
+    <div class="hint" style="margin-top:10px">الصنايعي بيسجل بنفس الاسم من موبايله، واليومية دي هي اللي بيتحسب بيها.</div>`);
+}
+
+function sheetRate(id) {
+  const w = (S.cw || []).find(x => x.id === id) || {};
+  openSheet('تغيير اليومية', `
+    <div class="card" style="padding:12px 14px;margin-bottom:12px">
+      <div class="kv"><span>الصنايعي</span><b>${esc(w.name || '')}</b></div>
+      <div class="kv"><span>اليومية الحالية</span><b>${money(w.rate || 0)}</b></div>
+    </div>
+    <div class="f"><label>اليومية الجديدة</label><input id="nrate" inputmode="numeric" placeholder="0"></div>
+    <div class="hint" style="margin-bottom:12px">الزيادة بتبدأ من النهارده. الأيام اللي فاتت بتفضل بيوميتها القديمة.</div>
+    <div class="btn primary" data-act="save-rate" data-id="${id}">حفظ</div>`);
+}
+
+function doAdminEnter() {
+  const code = (el('code').value || '').trim();
+  if (!/^\d{6}$/.test(code)) return toast('٦ أرقام بالظبط');
+  if (DEMO) { S.admin = 'demo'; save(); render(); return; }
+  fetch(API + '/api/admin/login', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ code }) })
+    .then(async r => {
+      if (r.ok) { const d = await r.json(); S.admin = d.token; save(); render(); return; }
+      const d = await r.json().catch(()=>({}));
+      if (d.error === 'no_admin') {
+        const r2 = await fetch(API + '/api/admin/setup', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ code }) });
+        if (r2.ok) { const d2 = await r2.json(); S.admin = d2.token; save(); render(); return; }
+      }
+      toast('الكود غلط');
+    })
+    .catch(() => toast('مفيش نت — جرّب تاني'));
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const act = t.dataset.act;
+  if (act === 'admin-enter') doAdminEnter();
+  if (act === 'close') closeSheet();
+  if (act === 'menu') sheetMenu();
+  if (act === 'wipe') { if (t.dataset.c === '1') { localStorage.removeItem(KEY); S = load(); closeSheet(); render(); } else { t.dataset.c='1'; t.textContent='متأكد؟ اضغط تاني'; } }
+  if (act === 'sheet-shop') sheetShop();
+  if (act === 'sheet-add-worker') sheetAddWorker();
+  if (act === 'sheet-rate') sheetRate(t.dataset.id);
+  if (act === 'save-shop') {
+    const code = (el('scode').value || '').trim();
+    if (!/^\d{4,6}$/.test(code)) return toast('٤ لـ ٦ أرقام');
+    if (DEMO) { S.shopCode = code; save(); toast('اتحفظ'); closeSheet(); return; }
+    fetch(API + '/api/admin/set-shop-code', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+S.admin}, body: JSON.stringify({ code }) })
+      .then(async r => { if (!r.ok) throw new Error('مش عارف أحفظ'); const d = await r.json().catch(()=>({})); S.shopCode = d.code || code; save(); closeSheet(); toast('كود الورشة اتحفظ'); })
+      .catch(e => toast(e.message));
+  }
+  if (act === 'save-rate') {
+    const id = t.dataset.id; const rt = Number((el('nrate').value||'').replace(/[^\d.]/g,''));
+    if (!rt) return toast('اكتب اليومية');
+    if (DEMO) { closeSheet(); toast('اتحفظت'); return; }
+    fetch(API + '/api/admin/set-rate', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+S.admin}, body: JSON.stringify({ worker_id: id, rate: rt, day: iso() }) })
+      .then(async r => { if (r.ok) { S.cw = null; S.cp[id] = null; save(); closeSheet(); loadAdminList(); toast('اتحفظت اليومية'); } else toast('مش عارف أحفظ'); })
+      .catch(()=>toast('مفيش نت'));
+  }
+  if (act === 'rev') {
+    if (t.dataset.c === '1') { reverseEntry(t.dataset.id); closeSheet(); render(); }
+    else { t.dataset.c='1'; t.textContent='متأكد؟'; }
+  }
+  if (act === 'open-person') { V.pid = t.dataset.id; V.tab='hist'; render(); }
+  if (act === 'back-list') { V.pid = null; render(); }
+  if (act === 'tab') { V.tab = t.dataset.tab; render(); }
+  if (act === 'refresh') loadAdminList();
+  if (act === 'refresh-person') loadPerson(t.dataset.id);
+  if (act === 'save-worker') {
+    const nm = (el('wname').value||'').trim(); const rt = Number((el('wrate').value||'').replace(/[^\d.]/g,''));
+    if (nm.length < 2) return toast('اكتب الاسم');
+    if (!rt) return toast('اكتب اليومية');
+    if (DEMO) { const nw = { id:'d'+Math.random().toString(16).slice(2,8), name:nm, rate:rt, owed:0, taken:0, work_days:0, token:'demo-'+Math.random().toString(16).slice(2,10) }; S.cw = (S.cw||[]).concat([nw]); save(); closeSheet(); adminList(); sheetLink(nm, nw.token); return; }
+    fetch(API + '/api/admin/add-worker', { method:'POST', headers:{'content-type':'application/json', authorization:'Bearer '+S.admin}, body: JSON.stringify({ name: nm, rate: rt }) })
+      .then(async r => { if (r.ok) { const d = await r.json(); S.cw = null; save(); closeSheet(); loadAdminList(); sheetLink(nm, d.token); } else { const d = await r.json().catch(()=>({})); toast(d.error==='name_taken'?'الاسم موجود':'مش عارف أضيف'); } })
+      .catch(()=>toast('مفيش نت'));
+  }
+  if (act === 'sheet-link') { const w = (S.cw||[]).find(x=>x.id===t.dataset.id) || {}; sheetLink(w.name || '', w.token); }
+  if (act === 'copy-link') { const u = S._link || ''; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(()=>toast('اتنسخ'), ()=>toast('اضغط على اللينك وانسخه')); else toast('اضغط على اللينك وانسخه'); }
+});
+
+
+if (DEMO) {
+  if (!localStorage.getItem(KEY + '-seeded')) {
+    const day = (n) => { const d = new Date(); d.setDate(d.getDate()-n); return iso(d); };
+    const ts = (n, i) => Date.now() - n*86400000 + i*60000;
+    const E = [];
+    const push = (o) => E.push(Object.assign({ id: uid(), amount:0, hour:null, cat:null, note:null, rev_of:null, src:null, from_who:null, pending:false }, o));
+    [0,1,2,4,5,6].forEach(n=>push({ type:'day', day:day(n), hour:8, ts: ts(n,0) }));
+    push({ type:'day', day:day(3), hour:0, ts: ts(3,0) });
+    push({ type:'adv', day:day(6), amount:350, src:'contractor', ts: ts(6,2) });
+    push({ type:'adv', day:day(2), amount:100, src:'contractor', ts: ts(2,3) });
+    push({ type:'exp', day:day(6), amount:35, cat:'فطار', src:'contractor', ts: ts(6,3) });
+    push({ type:'exp', day:day(1), amount:25, cat:'مواصلات', src:'contractor', ts: ts(1,3) });
+    push({ type:'exp', day:day(0), amount:20, cat:'مواصلات', src:'own', ts: ts(0,2) });
+    push({ type:'ot', day:day(1), hour:2, ts: ts(1,1) });
+    push({ type:'note', day:day(0), note:'استلمت شقة الدور التالت. الصالة خلصت، فاضل الأوض والتشطيب.', ts: ts(0,3) });
+    push({ type:'note', day:day(4), note:'المقاول وعد يصرف الباقي يوم الخميس.', ts: ts(4,2) });
+    S.entries = E;
+    S.cw = [
+      { id:'w1', name:'أحمد سعيد', rate:500, owed:0, taken:0, work_days:0 },
+      { id:'w2', name:'محمود عبد الله', rate:450, owed:0, taken:0, work_days:0 },
+      { id:'w3', name:'سيد إبراهيم', rate:400, owed:0, taken:0, work_days:0 },
+      { id:'w4', name:'كريم فتحي', rate:400, owed:0, taken:0, work_days:0 },
+      { id:'w5', name:'مصطفى حسن', rate:500, owed:0, taken:0, work_days:0 },
+      { id:'w6', name:'خالد عبد الله', rate:450, owed:0, taken:0, work_days:0 }
+    ];
+    const mk = (f) => ({ entries: E.map(x=>Object.assign({},x,{id:uid()})), rates: [{ day: day(20), rate: f }], rate: f });
+    S.cp = { w1: mk(500), w2: mk(450), w3: mk(400), w4: mk(400), w5: mk(500), w6: mk(450) };
+    S.cw.forEach(w => { const d = S.cp[w.id]; const a = acct(d.entries, d.rate, d.rates); w.owed = a.owed; w.loans = a.loans; w.taken = a.loans; w.own = a.own; w.work = a.work; w.work_days = a.days; w.rate = d.rate; });
+    S.admin = 'demo';
+    save(); localStorage.setItem(KEY + '-seeded','1');
+  }
+  S = load();
+  if (!S.admin) S.admin = 'demo';
+  const P = new URLSearchParams(location.search);
+  if (P.get('screen') === 'person') { V.pid = 'w1'; V.tab = P.get('tab') || 'hist'; }
+}
+
+render();
+if (DEMO) { const P2=new URLSearchParams(location.search); if (P2.get('sheet') === 'add') sheetAddWorker(); }
+
+</script>
+</body>
+</html>

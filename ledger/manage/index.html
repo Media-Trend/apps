@@ -185,6 +185,7 @@ body.admin{background:#f1f5f9;padding-bottom:92px}
 body.admin{padding-top:10px}
 body.admin .body{padding:14px 12px 0;gap:10px}
 body.admin .card{padding:13px 14px}
+body.admin .body > .btn{flex:none}
 .btn.gold{background:linear-gradient(180deg,#f7d999,#e6b455);color:#3b2a08;border-color:#dcae57}
 .btn.teal{background:#0d9488;color:#fff;border-color:#0d9488}
 .summary{background:#0f172a;color:#fff;border-radius:16px;padding:14px;text-align:center}
@@ -207,6 +208,17 @@ body.admin .card{padding:13px 14px}
 .gridwrap{max-height:340px;overflow-y:auto;padding-left:2px}
 .wk{font-size:11px;color:#64748b;font-weight:700;margin:10px 0 5px}
 .daygrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.daysgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.dcell2{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px 1px 7px;text-align:center;cursor:pointer;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.dcell2 .dn{font-size:10.5px;color:#64748b;font-weight:700}
+.dcell2 .dd{font-size:13px;font-weight:800}
+.dcell2 b{font-size:12px;line-height:1}
+.dcell2.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.dcell2.on .dn{color:#dcfce7}
+.dcell2.off{background:#fee2e2;border-color:#fecaca;color:#991b1b}
+.dcell2.off .dn{color:#b91c1c}
+.dcell2.empty{background:#f8fafc;color:#94a3b8}
+.dcell2.future{opacity:.35;cursor:default}
 .dcell{border:1px solid #e2e8f0;border-radius:10px;padding:6px 1px;text-align:center;font-size:11px;line-height:1.5;cursor:pointer;background:#fff}
 .dcell.on{background:#16a34a;color:#fff;border-color:#16a34a}
 .dcell.off{background:#fee2e2;color:#991b1b;border-color:#fecaca}
@@ -374,13 +386,14 @@ S.notes = S.notes || []; S.wnotes = S.wnotes || {}; V.tab = V.tab || 'home'; V.c
 function badge() { if (DEMO && !document.querySelector('.badge')) { const d = document.createElement('div'); d.className = 'badge'; d.textContent = 'عرض تجريبي — أسماء وأرقام مثال'; document.body.appendChild(d); } }
 
 function tabsBar() {
-  return '<div class="tabsbar">' + TABS.map(([k, i, n]) => `<div class="${V.tab === k || (k === 'home' && V.tab === 'detail') ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${n}</div>`).join('') + '</div>';
+  return '<div class="tabsbar">' + TABS.map(([k, i, n]) => `<div class="${V.tab === k || (k === 'home' && (V.tab === 'detail' || V.tab === 'days')) ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${n}</div>`).join('') + '</div>';
 }
 
 function render() {
   badge();
   if (!S.admin) { el('app').innerHTML = adminAuth(); return; }
-  const body = (V.tab === 'detail' && V.pid) ? detailScreen(V.pid)
+  const body = (V.tab === 'days' && V.pid) ? daysScreen(V.pid)
+    : (V.tab === 'detail' && V.pid) ? detailScreen(V.pid)
     : V.tab === 'workers' ? workersScreen()
     : V.tab === 'notes' ? notesScreen()
     : V.tab === 'calc' ? calcScreen()
@@ -433,12 +446,13 @@ function weeksBetween(startDay, endDay) {
 
 function dayGrid(w, entries) {
   const today = iso();
-  const days = entries.filter(e => e.type === 'day');
-  const map = {}; days.forEach(e => { if (Number(e.hour) > 0) map[e.day] = 'on'; });
-  const absent = {}; days.forEach(e => { if (!(Number(e.hour) > 0)) absent[e.day] = 1; });
+  const revs = scopeOf(entries).revoked;
+  const days = entries.filter(e => e.type === 'day' && !revs.has(e.id)).sort((a, b) => a.ts - b.ts);
+  const map = {}, absent = {};
+  days.forEach(e => { if (Number(e.hour) > 0) { map[e.day] = 'on'; delete absent[e.day]; } else if (!map[e.day]) absent[e.day] = 1; });
   const first = w.started || (entries.length ? entries.map(e => e.day).sort()[0] : today);
   const weeks = weeksBetween(first < today ? first : today, today).slice(-8);
-  const names = ['سبت', 'أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'];
+  const names = ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
   return weeks.map(wk => {
     let cells = '';
     for (let i = 0; i < 7; i++) {
@@ -446,9 +460,11 @@ function dayGrid(w, entries) {
       const ds = iso(d);
       const future = ds > today;
       const cls = map[ds] ? 'on' : absent[ds] ? 'off' : 'empty';
-      cells += `<div class="dcell ${future ? 'future' : cls}" ${future ? '' : `data-act="mark" data-day="${ds}" data-id="${w.id}"`}>${i === 6 ? 'جمعة' : d.getDate()}<br><b>${future ? '—' : map[ds] ? '✓' : absent[ds] ? '✕' : '·'}</b></div>`;
+      cells += `<div class="dcell2 ${future ? 'future' : cls}" ${future ? '' : `data-act="mark" data-day="${ds}" data-id="${w.id}"`}>
+        <span class="dn">${names[d.getDay()]}</span><span class="dd">${shortDay(ds)}</span>
+        <b>${future ? '—' : map[ds] ? '✓' : absent[ds] ? '✕' : '·'}</b></div>`;
     }
-    return `<div class="wk">أسبوع ${shortDay(wk)} — ${shortDay(iso(new Date(new Date(wk + 'T00:00:00').getTime() + 6 * 864e5)))}</div><div class="daygrid">${cells}</div>`;
+    return `<div class="wk">أسبوع ${shortDay(wk)} — ${shortDay(iso(new Date(new Date(wk + 'T00:00:00').getTime() + 6 * 864e5)))}</div><div class="daysgrid">${cells}</div>`;
   }).join('');
 }
 
@@ -478,13 +494,27 @@ function detailScreen(id) {
       <div class="hint" style="margin-top:6px">مصاريف الشغل على المقاول: ${money(a.work)} ج — بره حسابه.</div>
     </div>
     <div class="row2"><div class="btn ghost" data-act="link" data-id="${id}">لينك الصنايعي</div><div class="btn ghost" data-act="rate" data-id="${id}">تغيير اليومية</div></div>
-    <div class="card"><h3 class="h3">أيام الشغل</h3><div class="gridwrap">${dayGrid(w, entries)}</div></div>
+    <div class="btn navy" data-act="open-days" data-id="${id}">أيام الشغل — ${a.days} يوم مسجل ›</div>
     <div class="card"><h3 class="h3">سلف</h3>${advs.length ? advs.map(e => line(e, 'سلفة', money(e.amount))).join('') : '<div class="hint">مفيش سلف</div>'}
       <div class="btn gold" data-act="sheet-adv" data-id="${id}">+ أضف سلفة</div></div>
     <div class="card"><h3 class="h3">مصاريف</h3>${exps.length ? exps.map(e => line(e, 'مصروف ' + (e.cat || ''), money(e.amount) + (e.src === 'own' ? ' (من جيبه)' : ''))).join('') : '<div class="hint">مفيش مصاريف</div>'}
       <div class="btn gold" data-act="sheet-exp" data-id="${id}">+ أضف مصروف</div></div>
     <div class="card"><h3 class="h3">نوته</h3><textarea class="wnote" data-act="wnote" data-id="${id}" placeholder="اكتب ملاحظة عن العامل ده…">${esc(wnoteOf(id))}</textarea></div>
     <div class="btn teal" data-act="settle" data-id="${id}">✅ إنهاء شغل وتصفية حسابه</div>
+  </div>`;
+}
+
+function daysScreen(id) {
+  const w = (S.cw || []).find(x => x.id === id) || { id: id, name: '…', rate: 0 };
+  const d = S.cp[id];
+  if (!d) { loadPerson(id); return `<div class="body"><div class="btn ghost" data-act="back-detail" data-id="${id}">← رجوع</div><div class="empty">بيحمّل…</div></div>`; }
+  const entries = d.entries || [];
+  const a = acct(entries, d.rate || w.rate || 0, d.rates || []);
+  return `<div class="body">
+    <div class="btn ghost" data-act="back-detail" data-id="${id}">← رجوع لصفحة ${esc(w.name)}</div>
+    <div class="card"><div class="wtop"><b>أيام الشغل</b><span class="wage">${a.days} يوم · ${money(a.owed)} ج</span></div>
+      <div class="hint" style="margin-top:6px">دوس على أي يوم عشان تحوله حاضر ↔ غياب. الأيام اللي جاية مقفولة.</div></div>
+    <div class="card">${dayGrid(w, entries)}</div>
   </div>`;
 }
 
@@ -641,6 +671,8 @@ document.addEventListener('click', (e) => {
   if (act === 'tab') { V.tab = t.dataset.tab; V.pid = null; render(); window.scrollTo(0, 0); }
   if (act === 'open') { V.tab = 'detail'; V.pid = t.dataset.id; render(); loadPerson(t.dataset.id); window.scrollTo(0, 0); }
   if (act === 'back') { V.tab = 'home'; V.pid = null; render(); }
+  if (act === 'open-days') { V.tab = 'days'; V.pid = t.dataset.id; render(); loadPerson(t.dataset.id); window.scrollTo(0, 0); }
+  if (act === 'back-detail') { V.tab = 'detail'; V.pid = t.dataset.id; render(); window.scrollTo(0, 0); }
   if (act === 'close') closeSheet();
   if (act === 'admin-enter') doAdminEnter();
   if (act === 'link') { const w = (S.cw || []).find(x => x.id === t.dataset.id) || {}; sheetLink(w.name || '', w.token); }
@@ -691,14 +723,17 @@ document.addEventListener('click', (e) => {
       .then(ok => { closeSheet(); if (!ok) return toast('مش عارف يحفظ'); S.cp[t.dataset.id] = null; S.cw = null; save(); render(); loadList(); toast('اتحفظ'); });
   }
   if (act === 'mark') {
-    const id = t.dataset.id, day = t.dataset.day, cur = t.className.indexOf('on') >= 0;
+    const id = t.dataset.id, day = t.dataset.day;
     const d = S.cp[id] || { entries: [] };
-    const old = d.entries.filter(e => e.type === 'day' && e.day === day);
     const revs = scopeOf(d.entries).revoked;
-    const live = old.filter(e => !revs.has(e.id));
-    const chain = live.reduce((p, e) => p.then(() => fetch(API + '/api/admin/reverse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + S.admin }, body: JSON.stringify({ worker_id: id, id: e.id }) })), Promise.resolve());
+    const live = d.entries.filter(e => e.type === 'day' && e.day === day && !revs.has(e.id)).sort((x, y) => x.ts - y.ts);
+    const cur = live.length ? Number(live[live.length - 1].hour) > 0 : false;
+    let chain = Promise.resolve();
+    live.forEach(e => {
+      chain = chain.then(() => fetch(API + '/api/admin/reverse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + S.admin }, body: JSON.stringify({ worker_id: id, id: e.id }) }));
+    });
     chain.then(() => pushEntry(id, { id: uid(), type: 'day', day: day, hour: cur ? 0 : 8, ts: Date.now() }))
-      .then(() => { S.cp[id] = null; S.cw = null; save(); render(); loadList(); });
+      .then(() => { S.cp[id] = null; S.cw = null; save(); render(); loadList(); loadPerson(id); });
   }
   if (act === 'del') {
     fetch(API + '/api/admin/reverse', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + S.admin }, body: JSON.stringify({ worker_id: t.dataset.w, id: t.dataset.id }) })

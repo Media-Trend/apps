@@ -42,6 +42,7 @@ body{
 
 /* body */
 .body{padding:14px 14px 0;display:flex;flex-direction:column;gap:10px;flex:1}
+.body > .tile{flex:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px}
 .date-card{display:flex;align-items:center;justify-content:space-between;padding:13px 16px}
 .date-card .d{font-size:16.5px;font-weight:800}
@@ -165,6 +166,20 @@ td.n,td.num{direction:ltr}
 .role .btn{flex:none;padding:18px}
 .role .btn+.btn{margin-top:12px}
 .role .btn.light{background:#fff;color:var(--navy)}
+.backtoday{text-align:center;font-size:12.5px;color:var(--navy);font-weight:700;margin:-4px 0 0;cursor:pointer}
+.seg div{min-height:44px;display:flex;align-items:center;justify-content:center}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cmonth{font-weight:800;font-size:15px}
+.cnav{width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
+.cnav.off{opacity:.35;pointer-events:none}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.calgrid.cw div{font-size:11px;color:#8b93a1;font-weight:700}
+.cd{height:40px;display:flex;align-items:center;justify-content:center;border-radius:11px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:700;position:relative}
+.cd.off{opacity:.3;background:transparent;border-color:transparent}
+.cd.today{border-color:var(--e6b455)}
+.cd.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cd.has::after{content:'';position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:#e6b455}
+.setmark{text-align:center;font-size:11.5px;color:#8b93a1;font-weight:700;padding:6px 0;letter-spacing:.2px}
 </style>
 </head>
 <body>
@@ -284,10 +299,10 @@ function paintPill() {
   const n = pendingCount(); const online = navigator.onLine;
   if (!online || n > 0) {
     p.className = 'offline off';
-    p.innerHTML = '<span class="dot"></span>محفوظ على الموبايل — هيرفع لوحده أول ما النت يرجع';
+    p.innerHTML = '<span class="dot"></span>لسه بيتحفظ';
   } else {
     p.className = 'offline';
-    p.innerHTML = '<span class="dot"></span>محفوظ على الموبايل ومرفوع على السيرفر';
+    p.innerHTML = '<span class="dot"></span>محفوظ ✓';
   }
 }
 async function refreshMe() {
@@ -357,24 +372,26 @@ function headerWorker() {
 }
 
 function homeScreen() {
-  const t = iso();
+  const t = V.day || iso();
+  const today = iso();
   const st = dayState(S.entries, t);
   const a = acct(S.entries, S.rate, []);
   const rev = scopeOf(S.entries).revoked;
-  const dayRows = S.entries.filter(e => e.day === t && e.type !== 'day' && e.type !== 'rev' && !rev.has(e.id)).sort((a,b)=>b.ts-a.ts);
+  const dayRows = S.entries.filter(e => e.day === t && !['day','rev'].includes(e.type) && !rev.has(e.id)).sort((a,b)=>b.ts-a.ts);
   const start = S.start ? S.start.split('-').reverse().join('/') : '—';
 
   el('app').innerHTML = `
   ${headerWorker()}
   <div class="body">
-    <div class="card date-card"><div class="d">${fmtDay(t)}</div><div class="cal"></div></div>
+    <div class="card date-card tap" data-act="open-cal"><div class="d">${fmtDay(t)}</div><div class="cal"></div></div>
+    ${t !== today ? `<div class="backtoday" data-act="back-today">رجوع للنهارده</div>` : ''}
     <div class="row2">
       <div class="tile"><div class="k">يوم البداية</div><div class="v">${start}</div></div>
       <div class="tile tap" data-act="toggle-day"><div class="k">حالة اليوم</div>
         <div class="v ${st==='present'?'ok':(st==='absent'?'no':'')}">${st==='present'?'حاضر ✓':(st==='absent'?'غياب ✕':'لسه ما سجلتش')}</div></div>
     </div>
     <div class="row2">
-      <div class="tile navy tap" data-act="sheet-work"><div class="ico">${IC.bag}</div><div class="k">مصاريف الشغل</div><div class="v">${money(a.work)}</div></div>
+      <div class="tile navy tap" data-act="sheet-exp"><div class="ico">${IC.bag}</div><div class="k">مصاريف الشغل</div><div class="v">${money(a.work)}</div></div>
       <div class="tile navy tap" data-act="sheet-ot"><div class="ico">${IC.clock}</div><div class="k">الساعات الإضافي</div><div class="v">${a.otHours}</div></div>
     </div>
     <div class="row2">
@@ -382,7 +399,7 @@ function homeScreen() {
       <div class="tile tap" data-act="sheet-own"><div class="ico">${IC.hand}</div><div class="k">من جيبي — بيتزود</div><div class="v">${money(a.own)}</div></div>
     </div>
     <div class="tile gold tap slim" data-act="sheet-note"><div class="k" style="color:#7a5a17">ملاحظات</div><div class="v">اكتب ›</div></div>
-    <div class="offline" id="pill"><span class="dot"></span>محفوظ على الموبايل</div>
+    <div class="offline" id="pill"><span class="dot"></span>محفوظ ✓</div>
     ${dayRows.length ? `<div class="list">${dayRows.map(r=>rowHTML(r)).join('')}</div>` : ''}
     <div class="tot">
       <div><div class="k">أيام الشغل</div><div class="v">${a.days}</div></div>
@@ -408,6 +425,7 @@ function signTag(e) {
 }
 
 function rowHTML(e) {
+  if (e.type === 'set') return '<div class="setmark">تصفية — الحساب بيبدأ من هنا</div>';
   const map = {
     exp: ['مصروف', e.cat || ''],
     adv: ['سلفة', ''],
@@ -445,14 +463,15 @@ function sheetOwn() {
 }
 
 function sheetExpense() {
+  S._srcKind = 'exp';
   openSheet('مصروف', `
     <div class="f"><label>المبلغ</label><input id="amt" inputmode="numeric" placeholder="0"></div>
     <div class="f"><label>الخانة</label><div class="chips" id="chips">
       ${S.cats.map((c,i)=>`<div class="chip ${i===0?'on':''}" data-act="pick-cat">${esc(c)}</div>`).join('')}
       <div class="chip add" data-act="add-cat">+ إضافة خانة</div>
     </div></div>
-    <div class="f"><label>دفعته من</label><div class="seg" id="src"><div class="on" data-v="contractor">من المقاول</div><div data-v="own">من جيبي</div></div></div>
-    <div class="hint" style="margin:-4px 2px 12px">من المقاول = بيتخصم من المستحق · من جيبي = بيتزود على المستحق.</div>
+    <div class="f"><label>دفعته من</label><div class="seg" id="src"><div class="on" data-act="pick-src" data-v="contractor">من المقاول</div><div data-act="pick-src" data-v="own">من جيبي</div></div></div>
+    <div class="hint" id="srchint" style="margin:-4px 2px 12px">على المقاول — مش بيتخصم منك.</div>
     <div class="btn primary" data-act="save-exp">حفظ</div>`);
 }
 
@@ -463,10 +482,10 @@ function sheetOT() {
 }
 
 function sheetAdv() {
+  S._srcKind = 'adv';
   openSheet('سلفة', `
     <div class="f"><label>المبلغ</label><input id="amt" inputmode="numeric" placeholder="0"></div>
-    <div class="f"><label>مصدرها</label><div class="seg" id="src"><div class="on" data-v="contractor">من المقاول</div><div data-v="own">من جيبي</div></div></div>
-    <div class="hint" style="margin:-4px 2px 12px">من المقاول = بيتخصم من المستحق · من جيبي = بيتزود على المستحق.</div>
+    <div class="hint" style="margin:-4px 2px 12px">السلفة بتتخصم من المستحق.</div>
     <div class="btn primary" data-act="save-adv">حفظ</div>`);
 }
 
@@ -512,6 +531,38 @@ function sheetDetails() {
     </div>`);
 }
 
+function sheetCalendar() {
+  const base = V.day || iso();
+  const today = iso();
+  if (!V.cal) { const p = base.split('-').map(Number); V.cal = { y: p[0], m: p[1] }; }
+  const cur = V.cal;
+  const startDow = new Date(cur.y, cur.m - 1, 1).getDay();
+  const daysIn = new Date(cur.y, cur.m, 0).getDate();
+  const has = new Set(S.entries.filter(e => e.type !== 'rev').map(e => e.day));
+  let cells = '';
+  for (let i = 0; i < startDow; i++) cells += '<div class="cd off"></div>';
+  for (let d = 1; d <= daysIn; d++) {
+    const ds = cur.y + '-' + String(cur.m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const future = ds > today;
+    const cls = ['cd'];
+    if (future) cls.push('off');
+    if (has.has(ds)) cls.push('has');
+    if (ds === base) cls.push('sel');
+    if (ds === today) cls.push('today');
+    cells += '<div class="' + cls.join(' ') + '"' + (future ? '' : ' data-act="pick-day" data-day="' + ds + '"') + '>' + d + '</div>';
+  }
+  const canNext = (cur.y * 12 + cur.m) < (Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)));
+  openSheet('اختار اليوم', `
+    <div class="calhead">
+      <div class="cnav ${canNext ? '' : 'off'}" data-act="cal-next">›</div>
+      <div class="cmonth">${AR_M[cur.m - 1]} ${cur.y}</div>
+      <div class="cnav" data-act="cal-prev">‹</div>
+    </div>
+    <div class="calgrid cw">${['أحد','اتنين','تلات','أربع','خميس','جمعة','سبت'].map(x => `<div>${x}</div>`).join('')}</div>
+    <div class="calgrid">${cells}</div>
+    <div class="hint" style="margin-top:10px">الأيام اللي فيها حاجة متعلمة بنقطة، والأيام اللي جاية مقفولة.</div>`);
+}
+
 function labelOf(e) {
   if (e.type==='exp') return 'مصروف' + (e.cat?' · '+e.cat:'');
   if (e.type==='adv') return 'سلفة';
@@ -531,7 +582,7 @@ function sheetMenu() {
     </div>
     <div class="btn ghost" style="margin-bottom:10px" data-act="sheet-details">تفاصيل الحساب والسجل</div>
     <div class="btn danger" data-act="wipe">مسح بيانات الموبايل</div>
-    <div class="hint" style="margin-top:12px">بياناتك محفوظة على الموبايل. لو مسحت التطبيق أو بياناته بتضيع — اللي اترفع على السيرفر بيفضل.</div>`);
+    <div class="hint" style="margin-top:12px">بياناتك محفوظة على الموبايل. لو مسحت التطبيق أو بياناته بتضيع.</div>`);
 }
 
 document.addEventListener('click', (e) => {
@@ -541,8 +592,21 @@ document.addEventListener('click', (e) => {
   if (act === 'close') closeSheet();
   if (act === 'menu') sheetMenu();
   if (act === 'wipe') { if (t.dataset.c === '1') { localStorage.removeItem(KEY); S = load(); closeSheet(); render(); } else { t.dataset.c='1'; t.textContent='متأكد؟ اضغط تاني'; } }
+  if (act === 'open-cal') { V.cal = null; sheetCalendar(); }
+  if (act === 'cal-prev') { V.cal = { y: V.cal.m === 1 ? V.cal.y - 1 : V.cal.y, m: V.cal.m === 1 ? 12 : V.cal.m - 1 }; sheetCalendar(); }
+  if (act === 'cal-next') { V.cal = { y: V.cal.m === 12 ? V.cal.y + 1 : V.cal.y, m: V.cal.m === 12 ? 1 : V.cal.m + 1 }; sheetCalendar(); }
+  if (act === 'pick-day') { V.day = t.dataset.day; V.cal = null; closeSheet(); render(); }
+  if (act === 'back-today') { V.day = null; render(); }
+  if (act === 'pick-src') {
+    const box = el('src');
+    if (box) { [...box.children].forEach(c => c.classList.remove('on')); t.classList.add('on'); }
+    const h = el('srchint');
+    if (h) h.textContent = S._srcKind === 'adv'
+      ? (t.dataset.v === 'own' ? 'من جيبك — بتتخصم من المستحق.' : 'من المقاول — بتتخصم من المستحق.')
+      : (t.dataset.v === 'own' ? 'من جيبك — بيتزود على المستحق.' : 'على المقاول — مش بيتخصم منك.');
+  }
   if (act === 'toggle-day') {
-    const t2 = iso(); const st = dayState(S.entries, t2);
+    const t2 = V.day || iso(); const st = dayState(S.entries, t2);
     addEntry({ type:'day', day:t2, hour: st === 'present' ? 0 : 8 });
     toast(st === 'present' ? 'اتسجل غياب' : 'اتسجل حاضر');
     render();
@@ -566,30 +630,29 @@ document.addEventListener('click', (e) => {
     if (!amt) return toast('اكتب المبلغ');
     const cat = ((el('chips').querySelector('.on')||{}).textContent || S.cats[0]).trim();
     const src = (el('src').querySelector('.on')||{}).dataset.v || 'contractor';
-    addEntry({ type:'exp', amount: amt, cat, src }); closeSheet(); render(); toast('اتحفظ');
+    addEntry({ type:'exp', amount: amt, cat, src, day: V.day || iso() }); closeSheet(); render(); toast('اتحفظ');
   }
   if (act === 'save-work' || act === 'save-own') {
     const amt = Number((el('amt').value||'').replace(/[^\d.]/g,''));
     if (!amt) return toast('اكتب المبلغ');
     const cat = ((el('chips').querySelector('.on')||{}).textContent || S.cats[0]).trim();
-    addEntry({ type:'exp', amount: amt, cat, src: act === 'save-own' ? 'own' : 'contractor' });
+    addEntry({ type:'exp', amount: amt, cat, src: act === 'save-own' ? 'own' : 'contractor', day: V.day || iso() });
     closeSheet(); render(); toast('اتحفظ');
   }
   if (act === 'save-ot') {
     const h = Number((el('hrs').value||'').replace(/[^\d]/g,''));
     if (!h) return toast('اكتب عدد الساعات');
-    addEntry({ type:'ot', hour: h }); closeSheet(); render(); toast('اتحفظ');
+    addEntry({ type:'ot', hour: h, day: V.day || iso() }); closeSheet(); render(); toast('اتحفظ');
   }
   if (act === 'save-adv') {
     const amt = Number((el('amt').value||'').replace(/[^\d.]/g,''));
     if (!amt) return toast('اكتب المبلغ');
-    const src = (el('src').querySelector('.on')||{}).dataset.v || 'contractor';
-    addEntry({ type:'adv', amount: amt, src }); closeSheet(); render(); toast('اتحفظ');
+    addEntry({ type:'adv', amount: amt, src: 'contractor', day: V.day || iso() }); closeSheet(); render(); toast('اتحفظ');
   }
   if (act === 'save-note') {
     const n = (el('note').value||'').trim();
     if (!n) return toast('اكتب حاجة');
-    addEntry({ type:'note', note: n }); closeSheet(); render(); toast('اتحفظت الملاحظة');
+    addEntry({ type:'note', note: n, day: V.day || iso() }); closeSheet(); render(); toast('اتحفظت الملاحظة');
   }
   if (act === 'do-settle') {
     const a = acct(S.entries, S.rate, []);
